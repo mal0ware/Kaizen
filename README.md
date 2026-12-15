@@ -76,7 +76,7 @@ Mock mode tests the plumbing. Rows that need a model to act a certain way (call 
 
 ### Measured proposals
 
-Set `KAIZEN_TRIAL_PROPOSALS=true` (with a real local model) and every new trait proposal is tested before it reaches `/approve`. Kaizen runs five fixed questions on the local model with and without the trait and scores the replies with small programs (reply length, whether it opens with filler). `/proposals` shows the result, for example `improved: brevity+no_preamble 0.28 -> 1.00 on 5 probes`. A trait that doesn't help, or that makes an approved trait score worse, is held back and listed under `/held`. The model never grades itself. Only two kinds of trait can be scored so far, and each probe runs once, so a noisy model can flip a verdict.
+Set `KAIZEN_TRIAL_PROPOSALS=true` (with a real local model) and every new trait proposal is tested before it reaches `/approve`. Kaizen runs five fixed questions on the local model with and without the trait and scores the replies with small programs (reply length, whether it opens with filler). `/proposals` shows the result, for example `improved: brevity+no_preamble 0.50 -> 0.93 on 5 probes`. A trait that doesn't help, or that makes an approved trait score worse, is held back and listed under `/held`. The model never grades itself. Only two kinds of trait can be scored so far, and each probe runs once, so a noisy model can flip a verdict.
 
 ## Documentation
 
