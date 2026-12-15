@@ -53,3 +53,13 @@ class Router:
             if tier in self.providers:
                 return self.providers[tier]
         raise RuntimeError("No providers configured")  # unreachable given __init__ guard
+
+    def fallbacks(self, failed: Provider) -> list[Provider]:
+        """Other configured providers to try when ``failed`` errors: the local
+        tier first (free), then upward. Each provider appears once."""
+        out: list[Provider] = []
+        for tier in Tier:
+            provider = self.providers.get(tier)
+            if provider is not None and provider is not failed and provider not in out:
+                out.append(provider)
+        return out

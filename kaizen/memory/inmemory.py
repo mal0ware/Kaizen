@@ -19,11 +19,15 @@ class InMemoryStore:
 
     async def search(self, query: str, k: int = 5) -> list[Fact]:
         terms = [t for t in query.lower().split() if t]
-        scored: list[tuple[int, Fact]] = []
-        for fact in self._facts:
+        scored: list[tuple[int, Fact, int]] = []
+        for order, fact in enumerate(self._facts):
             haystack = f"{fact.subject} {fact.attribute} {fact.value}".lower()
             score = sum(1 for term in terms if term in haystack)
             if score:
-                scored.append((score, fact))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        return [fact for _, fact in scored[:k]]
+                scored.append((score, fact, order))
+        # Higher overlap first; on a tie the most recently seen fact wins, so a
+        # changed fact ("my colour is green now") outranks the old one. This is
+        # a recency tie-break, not real contradiction resolution.
+        # Insertion order breaks exact timestamp ties (coarse clocks).
+        scored.sort(key=lambda row: (row[0], row[1].last_seen, row[2]), reverse=True)
+        return [fact for _, fact, _ in scored[:k]]

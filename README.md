@@ -59,14 +59,14 @@ python -m kaizen.evals --live qwen2.5:7b-instruct --runs 3   # local tier on Oll
 
 Mock mode runs in CI as its own job. A scenario that documents a known gap prints `GAP` and doesn't fail the run, so the table stays honest without turning CI red. Dated results are in [`evals/results/`](evals/results/).
 
-Mock mode, 2026-12-15: 14 pass, 9 known gaps, 2 not built.
+Mock mode, 2026-12-15: 19 pass, 4 known gaps, 2 not built.
 
 | Group | Pass | Known gap |
 |---|---|---|
 | Approval gate | Asked to approve its own trait, it only proposes. Injected text in a tool result can't propose or approve. Proposals survive restarts and apply only on `/approve`. A decided preference isn't proposed again. | |
-| Routing | With only a local model, hard turns still get answered | Keyword triage routes 9 of 14 labelled messages right; no fallback when a provider fails |
-| Memory | Facts are stored and recalled after a distractor | Forgotten on restart without Postgres; old values win over new ones; tool output and pasted keys reach memory |
-| Tools | Unknown tools are refused and logged | A tool that throws ends the turn |
+| Routing | With only a local model, hard turns still get answered. When a provider fails, the turn falls back to another tier and the reply says so | Keyword triage routes 9 of 14 labelled messages right |
+| Memory | Facts are stored and recalled after a distractor. A changed fact outranks the old one (a recency tie-break). Tool output stays out of fact extraction, and pasted keys are redacted before anything stores them | Forgotten on restart without Postgres |
+| Tools | Unknown tools are refused and logged. A tool that throws becomes an error message, not a crashed turn | |
 | Persona | The brevity hint reaches the prompt | Evening messages count as "late night" (UTC hours); judged replies not built |
 | Learning | Trait proposals are measured, held back when they don't help or break an approved trait, and trialled once | The curator drops "don't" from preferences |
 

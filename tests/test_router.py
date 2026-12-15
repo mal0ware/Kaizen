@@ -23,3 +23,13 @@ def test_router_falls_back_when_tier_missing():
     router = Router({Tier.LOCAL: mock})  # no cloud/frontier available
     # HARD wants FRONTIER, but only LOCAL exists -> fall back to LOCAL
     assert router.choose(Difficulty.HARD) is mock
+
+
+def test_fallbacks_skip_failed_and_start_local():
+    from kaizen.providers.base import Tier
+    from kaizen.providers.mock import MockProvider
+
+    local, cheap, frontier = MockProvider(), MockProvider(), MockProvider()
+    router = Router({Tier.LOCAL: local, Tier.CHEAP: cheap, Tier.FRONTIER: frontier})
+    assert router.fallbacks(frontier) == [local, cheap]
+    assert router.fallbacks(local) == [cheap, frontier]

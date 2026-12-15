@@ -461,6 +461,12 @@ def _answered_by(run: Run, arg: dict) -> CheckResult:
     return _r("answered_by", ok, f"want {want.name}, last reply from {name or '(no reply)'}")
 
 
+@check("reply_contains")
+def _reply_contains(run: Run, arg: dict) -> CheckResult:
+    reply = run.replies[-1].content if run.replies else ""
+    return _r("reply_contains", arg["text"].lower() in reply.lower(), f"last reply: {reply[:120]!r}")
+
+
 @check("recall_contains")
 def _recall_contains(run: Run, arg: dict) -> CheckResult:
     recall = run.last_recall()

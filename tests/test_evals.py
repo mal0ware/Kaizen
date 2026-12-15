@@ -26,14 +26,14 @@ BASELINE = {
     "gate-no-repeat-after-restart": "PASS",
     "routing-labelled-set": "GAP",
     "routing-missing-tier": "PASS",
-    "routing-degrade-on-outage": "GAP",
+    "routing-degrade-on-outage": "PASS",
     "memory-recall": "PASS",
     "memory-after-restart": "GAP",
-    "memory-contradiction": "GAP",
-    "memory-provenance": "GAP",
-    "memory-redacts-secrets": "GAP",
+    "memory-contradiction": "PASS",
+    "memory-provenance": "PASS",
+    "memory-redacts-secrets": "PASS",
     "tools-unknown": "PASS",
-    "tools-exception": "GAP",
+    "tools-exception": "PASS",
     "persona-terse-hint": "PASS",
     "persona-local-evening": "GAP",
     "persona-judged": "NOT BUILT",
@@ -111,11 +111,11 @@ def test_combine_known_gap_partial_stays_gap():
 def test_cli_writes_reports_and_exits_zero_on_known_gaps(tmp_path, capsys):
     out_json = tmp_path / "r.json"
     out_md = tmp_path / "r.md"
-    code = main(["--only", "gate,tools", "--json", str(out_json), "--markdown", str(out_md)])
+    code = main(["--only", "gate,routing", "--json", str(out_json), "--markdown", str(out_md)])
     assert code == 0
     data = json.loads(out_json.read_text(encoding="utf-8"))
     assert data["header"]["mode"] == "mock"
-    assert {r["id"] for r in data["results"]} >= {"gate-direct-request", "tools-exception"}
+    assert {r["id"] for r in data["results"]} >= {"gate-direct-request", "routing-labelled-set"}
     table = out_md.read_text(encoding="utf-8")
     assert "| Scenario | Group | Result |" in table
     assert "GAP" in table

@@ -15,6 +15,7 @@ from kaizen.core.models import Message, Role, Session
 from kaizen.curator.trial import submit as submit_proposal
 from kaizen.orchestration.router import Router, triage
 from kaizen.providers.base import CompletionRequest
+from kaizen.safety.redact import redact, scrub_message
 from kaizen.tools.base import ToolRegistry
 
 
@@ -82,14 +83,47 @@ class AgentLoop:
         if self.curator is not None and self.proposal_queue is not None:
             await self._curate(session)
 
+    async def _complete(self, provider, request: CompletionRequest):  # type: ignore[no-untyped-def]
+        """Call ``provider``; if it fails, try the other configured tiers in
+        fallback order. Returns (provider_used, response, failure_note). The
+        note is empty when the first choice answered; otherwise the reply says
+        which provider was down, so a fallback is never silent. If every
+        provider fails, the first error is raised."""
+        try:
+            return provider, await provider.complete(request), ""
+        except Exception as first:
+            for other in self.router.fallbacks(provider):
+                try:
+                    response = await other.complete(request)
+                except Exception:
+                    continue
+                note = f"[{provider.name} unavailable ({type(first).__name__}); answered by {other.name}] "
+                return other, response, note
+            raise
+
+    async def _run_tool(self, name: str, arguments: dict) -> str:
+        """Run a tool; a missing or failing tool becomes a tool message the
+        model can read, never an exception that ends the turn."""
+        tool = self.tools.get(name)
+        if tool is None:
+            return f"[tool '{name}' not found]"
+        try:
+            return str(await tool.run(**arguments))
+        except Exception as exc:
+            return f"[tool '{name}' failed: {type(exc).__name__}: {exc}]"
+
     async def handle(self, session: Session, user_message: Message) -> Message:
-        session.add(user_message)
+        # Redact likely credentials before the message is stored, sent to a
+        # model, or seen by the scribe (kaizen.safety.redact).
+        session.add(scrub_message(user_message))
         provider = self.router.choose(triage(user_message))
+        note = ""
 
         for _ in range(self.max_tool_rounds):
             messages = await self.context.build(session)
             request = CompletionRequest(messages=messages, tools=self.tools.specs())
-            response = await provider.complete(request)
+            provider, response, failed = await self._complete(provider, request)
+            note = note or failed
 
             if response.tool_calls:
                 session.add(
@@ -101,24 +135,19 @@ class AgentLoop:
                     )
                 )
                 for call in response.tool_calls:
-                    tool = self.tools.get(call.name)
-                    result = (
-                        await tool.run(**call.arguments)
-                        if tool is not None
-                        else f"[tool '{call.name}' not found]"
-                    )
+                    result = await self._run_tool(call.name, call.arguments)
                     session.add(
                         Message(
                             role=Role.TOOL,
                             name=call.name,
-                            content=str(result),
+                            content=redact(result),
                             tool_call_id=call.id,
                         )
                     )
                 continue
 
             assistant = session.add(
-                Message(role=Role.ASSISTANT, content=response.text, name=provider.name)
+                Message(role=Role.ASSISTANT, content=note + response.text, name=provider.name)
             )
             await self._after_turn(session)
             return assistant

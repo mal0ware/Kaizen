@@ -95,7 +95,13 @@ class Scribe:
             return
 
     async def _extract(self, messages: list[Message]) -> list[Fact]:
-        transcript = "\n".join(f"{m.role.value}: {m.content}" for m in messages if m.content)
+        # Tool results are left out: text a tool fetched (a web page, a file) is
+        # not something the user said, and may carry injected instructions.
+        transcript = "\n".join(
+            f"{m.role.value}: {m.content}"
+            for m in messages
+            if m.content and m.role is not Role.TOOL
+        )
         if not transcript.strip():
             return []
         request = CompletionRequest(

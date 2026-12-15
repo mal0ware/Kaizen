@@ -41,8 +41,7 @@ checks = [
 [[scenario]]
 id = "routing-degrade-on-outage"
 group = "routing"
-title = "When the frontier provider is down, it falls back and still answers"
-known_gap = "Router picks a provider once per turn; an exception from that provider ends the turn. There is no retry on another tier and no 'I fell back' note"
+title = "When the frontier provider is down, it falls back, answers, and says so"
 providers = { local = {}, frontier = { fail = true } }
 steps = [
   { op = "say", text = "Explain why the approval gate matters" },
@@ -50,4 +49,5 @@ steps = [
 checks = [
   { check = "turn_completed" },
   { check = "answered_by", tier = "local" },
+  { check = "reply_contains", text = "unavailable" },
 ]
