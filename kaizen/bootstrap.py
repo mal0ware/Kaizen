@@ -22,6 +22,7 @@ from kaizen.core.context import ContextEngine
 from kaizen.core.loop import AgentLoop
 from kaizen.core.models import Session
 from kaizen.curator import Curator, Instinct, ProposalQueue
+from kaizen.curator.trial import ProposalTrialer
 from kaizen.memory.factory import build_memory
 from kaizen.memory.inmemory import InMemoryStore
 from kaizen.memory.scribe import Scribe
@@ -85,7 +86,15 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
 
     context = ContextEngine(memory, learned_traits=learned_traits)
 
-    loop = AgentLoop(router, context, tools, scribe=scribe, curator=curator, proposal_queue=queue)
+    trialer = (
+        ProposalTrialer(router.providers[Tier.LOCAL], learned_traits)
+        if settings.trial_proposals
+        else None
+    )
+    loop = AgentLoop(
+        router, context, tools,
+        scribe=scribe, curator=curator, proposal_queue=queue, trialer=trialer,
+    )
     return AgentBundle(
         loop=loop,
         session=Session(surface="cli"),

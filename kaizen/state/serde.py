@@ -13,6 +13,7 @@ from typing import Any
 from kaizen.core.models import Message, Role, Session, ToolCall
 from kaizen.curator.instinct import Instinct, InstinctStatus
 from kaizen.curator.proposals import Proposal, ProposalStatus
+from kaizen.curator.trial import TrialResult
 from kaizen.skills.base import Skill, SkillStatus
 
 
@@ -97,6 +98,7 @@ def proposal_to_dict(proposal: Proposal) -> dict[str, Any]:
         "confidence": proposal.confidence,
         "status": proposal.status.value,
         "created_at": _dt(proposal.created_at),
+        "trial": proposal.trial.to_dict() if proposal.trial is not None else None,
     }
 
 
@@ -115,6 +117,7 @@ def proposal_from_dict(data: dict[str, Any]) -> Proposal:
         status=ProposalStatus(data.get("status", "pending")),
         id=data["id"],
         created_at=_parse_dt(data["created_at"]),
+        trial=TrialResult.from_dict(data["trial"]) if data.get("trial") else None,
     )
 
 

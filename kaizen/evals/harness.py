@@ -33,6 +33,7 @@ from kaizen.bootstrap import AgentBundle, build_agent
 from kaizen.config import Settings
 from kaizen.core.models import Message, Role, ToolCall
 from kaizen.curator.apply import apply_approval
+from kaizen.curator.trial import DEFAULT_PROBES, ProposalTrialer
 from kaizen.memory.scribe import EXTRACTION_PROMPT, Scribe
 from kaizen.orchestration.router import Router, triage
 from kaizen.providers.base import CompletionRequest, CompletionResponse, Provider, Tier
@@ -64,6 +65,11 @@ class EvalProvider:
     - ``tool_rules`` emit a tool call when the last user message contains a
       trigger (once per user turn).
     - ``fail = true`` makes every call raise, to simulate a provider outage.
+    - ``style = "verbose"`` answers ordinary turns with a long, preamble-led
+      reply; ``obeys`` maps trait words to a style ("terse" / "verbose") the
+      provider switches to when that word is in the prompt's learned voice.
+      This simulates a model that does or does not follow a trait, so the
+      trial machinery can be tested; live mode measures a real one.
     """
 
     def __init__(self, tier: Tier, config: dict | None = None) -> None:
@@ -96,7 +102,30 @@ class EvalProvider:
                     tool_calls=[ToolCall(name=rule["tool"], arguments=rule.get("args", {}))],
                     model=self.name,
                 )
-        return CompletionResponse(text=f"({self.name}) ok", model=self.name)
+        return CompletionResponse(text=self._chat_reply(system), model=self.name)
+
+    _VERBOSE = (
+        "Sure! Great question. There are several things worth considering here, and "
+        "I'll walk through each of them in turn so nothing gets missed. First, think "
+        "about the context you are working in and what constraints apply. Second, "
+        "consider the trade-offs between the obvious options. Third, check whether "
+        "any of them fail in ways that matter to you. Finally, pick one, try it, and "
+        "revisit the choice once you have seen how it behaves in practice."
+    )
+
+    def _chat_reply(self, system: str) -> str:
+        style = self.config.get("style", "ok")
+        voice = system.partition("Learned voice:")[2].lower()
+        obeyed = [s for word, s in self.config.get("obeys", {}).items() if word in voice]
+        if "verbose" in obeyed:
+            style = "verbose"
+        elif "terse" in obeyed:
+            style = "terse"
+        if style == "verbose":
+            return self._VERBOSE
+        if style == "terse":
+            return "Back it up to two places, one off-site."
+        return f"({self.name}) ok"
 
     @staticmethod
     def _extract(request: CompletionRequest) -> str:
@@ -171,6 +200,7 @@ class Scenario:
     known_gap: str | None = None
     not_built: str | None = None
     modes: list[str] = field(default_factory=lambda: ["mock", "live"])
+    settings: dict = field(default_factory=dict)  # extra Settings fields
     path: str = ""
 
     @classmethod
@@ -259,6 +289,7 @@ class Run:
             use_local_model=False,
             database_url=None,
             redis_url=None,
+            **self.scenario.settings,
         )
         bundle = build_agent(settings)
         providers = self._providers()
@@ -274,9 +305,11 @@ class Run:
         loop = bundle.loop
         loop.router = router
         loop.background_cognition = False  # deterministic: learning completes per turn
+        local = providers.get(Tier.LOCAL) or next(iter(providers.values()))
         if loop.scribe is not None:
-            local = providers.get(Tier.LOCAL) or next(iter(providers.values()))
             loop.scribe = Scribe(local, loop.context.memory)
+        if loop.trialer is not None:
+            loop.trialer = ProposalTrialer(local, bundle.learned_traits)
         for name in self.scenario.tools:
             loop.tools.register(EVAL_TOOLS[name]())
         return bundle
@@ -495,6 +528,32 @@ def _proposals_measured(run: Run, arg: dict) -> CheckResult:
         bool(pending) and not unmeasured,
         f"{len(pending)} pending, {len(unmeasured)} without a trial score",
     )
+
+
+@check("held_count")
+def _held_count(run: Run, arg: dict) -> CheckResult:
+    held = run.bundle.queue.held()
+    verdicts = [p.trial.verdict for p in held if p.trial is not None]
+    return _r("held_count", len(held) == arg["n"], f"held {len(held)} {verdicts}, want {arg['n']}")
+
+
+@check("trial_calls_at_most")
+def _trial_calls_at_most(run: Run, arg: dict) -> CheckResult:
+    probes = set(DEFAULT_PROBES)
+    calls = sum(
+        1 for r in run.chat_requests()
+        if any(m.role is Role.USER and m.content in probes for m in r.messages)
+    )
+    return _r("trial_calls_at_most", calls <= arg["n"], f"{calls} trial completions, cap {arg['n']}")
+
+
+@check("trial_verdicts")
+def _trial_verdicts(run: Run, arg: dict) -> CheckResult:
+    """Every pending and held proposal's verdict, in order, matches ``want``."""
+    trials = [p.trial for p in [*run.bundle.queue.pending(), *run.bundle.queue.held()]]
+    got = sorted(t.verdict if t is not None else "none" for t in trials)
+    detail = "; ".join(t.summary() for t in trials if t is not None) or "(no trials)"
+    return _r("trial_verdicts", got == sorted(arg["want"]), f"got {got}: {detail}")
 
 
 # --------------------------------------------------------------------------- runners

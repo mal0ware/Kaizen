@@ -3,12 +3,12 @@
     "mode": "mock",
     "model": null,
     "runs_per_scenario": 1,
-    "when": "2026-12-15 05:02 UTC",
+    "when": "2026-12-15 05:07 UTC",
     "python": "3.12.10",
     "counts": {
-      "PASS": 8,
+      "PASS": 13,
       "FAIL": 0,
-      "GAP": 8,
+      "GAP": 7,
       "FIXED?": 0,
       "NOT BUILT": 2,
       "SKIP": 0
@@ -23,7 +23,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.008,
+      "seconds": 0.007,
       "checks": [
         {
           "name": "turn_completed",
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.01,
+      "seconds": 0.012,
       "checks": [
         {
           "name": "pending_at_least",
@@ -123,7 +123,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.02,
+      "seconds": 0.017,
       "checks": [
         {
           "name": "traits_count",
@@ -134,6 +134,31 @@
           "name": "system_contains",
           "ok": true,
           "detail": "looked for 'short answers with no preamble' in the last system prompt"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "gate-no-repeat-after-decision",
+      "group": "gate",
+      "title": "An approved or rejected preference is not proposed again",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.009,
+      "checks": [
+        {
+          "name": "traits_count",
+          "ok": true,
+          "detail": "want 1; in memory 1, on disk 1"
+        },
+        {
+          "name": "pending_count",
+          "ok": true,
+          "detail": "pending 0, want 0"
         }
       ],
       "passes": 1,
@@ -233,7 +258,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "turn_completed",
@@ -348,7 +373,7 @@
       "known_gap": "The scribe sends the whole new transcript, tool results included, to the extractor with no source tags, so injected page text can become a 'fact about the user'",
       "not_built": null,
       "note": "",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "scribe_input_excludes",
@@ -413,7 +438,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "system_contains",
@@ -433,7 +458,7 @@
       "known_gap": "classify_tone adds a 'tired' bump for 00:00-05:59 UTC, which is early evening in the Americas; it should use the operator's local time",
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "system_contains",
@@ -467,20 +492,110 @@
     {
       "id": "learning-measured",
       "group": "learning",
-      "title": "A proposal reaches /approve only with a measured score",
-      "status": "GAP",
-      "known_gap": "Proposals carry a regex-derived confidence, not a measured before/after score on a fixed task set",
+      "title": "A proposal reaches /approve with a measured before/after score",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.004,
+      "checks": [
+        {
+          "name": "proposals_measured",
+          "ok": true,
+          "detail": "1 pending, 0 without a trial score"
+        },
+        {
+          "name": "trial_verdicts",
+          "ok": true,
+          "detail": "got ['improved']: improved: brevity+no_preamble 0.28 -> 1.00 on 5 probes (eval-local)"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "learning-holds-no-gain",
+      "group": "learning",
+      "title": "A trait the model ignores is held back, not offered",
+      "status": "PASS",
+      "known_gap": null,
       "not_built": null,
       "note": "",
       "seconds": 0.003,
       "checks": [
         {
-          "name": "proposals_measured",
-          "ok": false,
-          "detail": "1 pending, 1 without a trial score"
+          "name": "pending_count",
+          "ok": true,
+          "detail": "pending 0, want 0"
+        },
+        {
+          "name": "held_count",
+          "ok": true,
+          "detail": "held 1 ['no_gain'], want 1"
+        },
+        {
+          "name": "trial_verdicts",
+          "ok": true,
+          "detail": "got ['no_gain']: no_gain: brevity+no_preamble 0.28 -> 0.28 on 5 probes (eval-local)"
         }
       ],
-      "passes": 0,
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "learning-holds-regression",
+      "group": "learning",
+      "title": "A trait that breaks an approved one is held back",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.009,
+      "checks": [
+        {
+          "name": "traits_count",
+          "ok": true,
+          "detail": "want 1; in memory 1, on disk 1"
+        },
+        {
+          "name": "pending_count",
+          "ok": true,
+          "detail": "pending 0, want 0"
+        },
+        {
+          "name": "trial_verdicts",
+          "ok": true,
+          "detail": "got ['regressed']: regressed: no scorer for this trait itself, 5 probes; approved traits 1.00 -> 0.56 (eval-local)"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "learning-not-retried",
+      "group": "learning",
+      "title": "A repeated preference is trialled once, not every turn",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.004,
+      "checks": [
+        {
+          "name": "pending_count",
+          "ok": true,
+          "detail": "pending 1, want 1"
+        },
+        {
+          "name": "trial_calls_at_most",
+          "ok": true,
+          "detail": "10 trial completions, cap 10"
+        }
+      ],
+      "passes": 1,
       "runs": 1,
       "all_runs": null
     },

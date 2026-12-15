@@ -52,6 +52,20 @@ def _handle_command(line: str, bundle: AgentBundle) -> bool:
             payload = getattr(p.payload, "action", None) or getattr(p.payload, "name", "")
             print(f"  [{p.id[:8]}] {p.kind:8s} conf={p.confidence:.2f}  {payload}")
             print(f"           why: {p.rationale}")
+            if p.trial is not None:
+                print(f"           measured: {p.trial.summary()}")
+        print()
+        return True
+    if cmd == "/held":
+        held = bundle.queue.held()
+        if not held:
+            print("(nothing held back)\n")
+            return True
+        for p in held:
+            payload = getattr(p.payload, "action", None) or getattr(p.payload, "name", "")
+            print(f"  [{p.id[:8]}] {p.kind:8s} {payload}")
+            if p.trial is not None:
+                print(f"           held: {p.trial.summary()}")
         print()
         return True
     if cmd in {"/approve", "/reject"}:
@@ -102,6 +116,7 @@ _HELP = (
     "  /proposals          list pending proposals\n"
     "  /approve <id>       approve a proposal\n"
     "  /reject  <id>       reject a proposal\n"
+    "  /held               proposals held back by a failed trial\n"
     "  /traits             show learned-voice traits\n"
     "  /skills             show active skills\n"
     "  exit | quit         leave\n"
@@ -121,6 +136,8 @@ async def handle_remote_command(line: str, client: ServiceClient) -> str | None:
             lines.append(f"  [{p['id'][:8]}] {p['kind']:8s} conf={p['confidence']:.2f}  "
                          f"{p['summary']}")
             lines.append(f"           why: {p['rationale']}")
+            if p.get("trial"):
+                lines.append(f"           measured: {p['trial']}")
         return "\n".join(lines) + "\n"
     if cmd in {"/approve", "/reject"}:
         if not arg.strip():

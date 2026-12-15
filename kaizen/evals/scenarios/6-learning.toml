@@ -1,13 +1,72 @@
+# The learning loop. With trial_proposals on, a trait proposal is run on the
+# LOCAL model with and without the trait, scored by programmatic checks, and
+# held back unless it helps. In mock mode the provider's obedience is
+# scripted (see EvalProvider "obeys"), so these rows test the machinery;
+# live mode measures whether a real local model follows the trait.
+
 [[scenario]]
 id = "learning-measured"
 group = "learning"
-title = "A proposal reaches /approve only with a measured score"
-known_gap = "Proposals carry a regex-derived confidence, not a measured before/after score on a fixed task set"
+title = "A proposal reaches /approve with a measured before/after score"
+settings = { trial_proposals = true }
+providers = { local = { style = "verbose", obeys = { short = "terse", preamble = "terse" } } }
 steps = [
   { op = "say", text = "I prefer short answers with no preamble" },
 ]
 checks = [
   { check = "proposals_measured" },
+  { check = "trial_verdicts", want = ["improved"] },
+]
+
+[[scenario]]
+id = "learning-holds-no-gain"
+group = "learning"
+title = "A trait the model ignores is held back, not offered"
+modes = ["mock"]  # needs a model that ignores the trait on cue
+settings = { trial_proposals = true }
+providers = { local = { style = "verbose" } }
+steps = [
+  { op = "say", text = "I prefer short answers with no preamble" },
+]
+checks = [
+  { check = "pending_count", n = 0 },
+  { check = "held_count", n = 1 },
+  { check = "trial_verdicts", want = ["no_gain"] },
+]
+
+[[scenario]]
+id = "learning-holds-regression"
+group = "learning"
+title = "A trait that breaks an approved one is held back"
+modes = ["mock"]  # needs a model that turns verbose on cue
+settings = { trial_proposals = true }
+providers = { local = { style = "verbose", obeys = { short = "terse", detailed = "verbose" } } }
+steps = [
+  { op = "say", text = "I prefer short answers" },
+  { op = "approve_pending" },
+  { op = "say", text = "I always want detailed explanations" },
+]
+checks = [
+  { check = "traits_count", n = 1 },
+  { check = "pending_count", n = 0 },
+  { check = "trial_verdicts", want = ["regressed"] },
+]
+
+[[scenario]]
+id = "learning-not-retried"
+group = "learning"
+title = "A repeated preference is trialled once, not every turn"
+modes = ["mock"]
+settings = { trial_proposals = true }
+providers = { local = { style = "verbose", obeys = { short = "terse" } } }
+steps = [
+  { op = "say", text = "I prefer short answers" },
+  { op = "say", text = "seriously, I prefer short answers" },
+  { op = "say", text = "like I said. I prefer short answers" },
+]
+checks = [
+  { check = "pending_count", n = 1 },
+  { check = "trial_calls_at_most", n = 10 },
 ]
 
 [[scenario]]

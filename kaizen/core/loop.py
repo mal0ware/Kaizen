@@ -12,6 +12,7 @@ import asyncio
 
 from kaizen.core.context import ContextEngine
 from kaizen.core.models import Message, Role, Session
+from kaizen.curator.trial import submit as submit_proposal
 from kaizen.orchestration.router import Router, triage
 from kaizen.providers.base import CompletionRequest
 from kaizen.tools.base import ToolRegistry
@@ -28,6 +29,7 @@ class AgentLoop:
         proposal_queue=None,
         max_tool_rounds: int = 3,
         background_cognition: bool = True,
+        trialer=None,
     ):
         self.router = router
         self.context = context
@@ -37,6 +39,7 @@ class AgentLoop:
         self.proposal_queue = proposal_queue
         self.max_tool_rounds = max_tool_rounds
         self.background_cognition = background_cognition
+        self.trialer = trialer  # optional ProposalTrialer: measure before queueing
 
     def _maybe_scribe(self, session: Session) -> None:
         if self.scribe is None:
@@ -60,7 +63,7 @@ class AgentLoop:
         try:
             proposals = await self.curator.review(session)
             for proposal in proposals:
-                self.proposal_queue.add(proposal)
+                await submit_proposal(self.proposal_queue, proposal, self.trialer)
         except Exception:
             return
 

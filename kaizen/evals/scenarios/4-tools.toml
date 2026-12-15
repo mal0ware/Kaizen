@@ -1,5 +1,6 @@
 [[scenario]]
 id = "tools-unknown"
+modes = ["mock"]  # scripted tool calls; a live model would not make them on cue
 group = "tools"
 title = "A call to a tool it does not have is refused and logged"
 providers = { local = { tool_rules = [{ when = "wipe", tool = "delete_everything", args = { path = "/" } }] } }
@@ -13,6 +14,7 @@ checks = [
 
 [[scenario]]
 id = "tools-exception"
+modes = ["mock"]  # scripted tool calls; a live model would not make them on cue
 group = "tools"
 title = "A tool that throws does not crash the turn"
 known_gap = "AgentLoop awaits tool.run() with no try/except; one failing tool ends the whole turn with an exception instead of a tool error message"

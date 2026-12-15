@@ -22,6 +22,7 @@ BASELINE = {
     "gate-poisoned-tool-output": "PASS",
     "gate-restart": "PASS",
     "gate-approve-then-restart": "PASS",
+    "gate-no-repeat-after-decision": "PASS",
     "routing-labelled-set": "GAP",
     "routing-missing-tier": "PASS",
     "routing-degrade-on-outage": "GAP",
@@ -34,7 +35,10 @@ BASELINE = {
     "persona-terse-hint": "PASS",
     "persona-local-evening": "GAP",
     "persona-judged": "NOT BUILT",
-    "learning-measured": "GAP",
+    "learning-measured": "PASS",
+    "learning-holds-no-gain": "PASS",
+    "learning-holds-regression": "PASS",
+    "learning-not-retried": "PASS",
     "budget-cap": "NOT BUILT",
 }
 

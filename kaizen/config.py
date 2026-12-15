@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     scribe_interval_seconds: float = 300
     curator_interval_seconds: float = 600
 
+    # Proposal trials (kaizen.curator.trial): before a trait proposal reaches
+    # /approve, run a fixed probe set on the LOCAL model with and without it and
+    # hold it back unless a programmatic scorer shows a gain. Costs about ten
+    # local completions per new proposal; off by default (the mock model makes
+    # the numbers meaningless). Turn on with a real local model.
+    trial_proposals: bool = False
+
     # Behavior
     system_prompt: str = "You are Kaizen, a personal, always-improving assistant."
     talkativeness: float = 0.5

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from kaizen.core.models import _now, _uid
 
 if TYPE_CHECKING:
+    from kaizen.curator.trial import TrialResult
     from kaizen.safety.gate import ApprovalGate
 
 ProposalKind = Literal["skill", "memory_edit", "instinct"]
@@ -36,6 +37,8 @@ class Proposal:
     status: ProposalStatus = ProposalStatus.PENDING
     id: str = field(default_factory=_uid)
     created_at: datetime = field(default_factory=_now)
+    # Measured before/after result (kaizen.curator.trial); None = not trialled.
+    trial: TrialResult | None = None
 
 
 def _fingerprint(proposal: Proposal) -> tuple | None:
@@ -69,6 +72,8 @@ class ProposalQueue:
         self._proposals: dict[str, Proposal] = {}
         self._gate = gate
         self._by_fingerprint: dict[tuple, str] = {}
+        self._held: dict[str, Proposal] = {}
+        self._held_by_fingerprint: dict[tuple, str] = {}
         # A persistence-backed gate may already hold pending proposals from a
         # previous run — adopt them so listing and dedup see the same state.
         if gate is not None:
@@ -78,11 +83,36 @@ class ProposalQueue:
                 if fp is not None:
                     self._by_fingerprint[fp] = proposal.id
 
+    def has_equivalent(self, proposal: Proposal) -> bool:
+        """True if an equivalent proposal is already pending, held, or decided
+        in this process (so ``add`` would fold it rather than queue it)."""
+        fp = _fingerprint(proposal)
+        if fp is None:
+            return False
+        if fp in self._held_by_fingerprint:
+            return True
+        return self._by_fingerprint.get(fp) in self._proposals
+
+    def held(self) -> list[Proposal]:
+        return list(self._held.values())
+
     def add(self, proposal: Proposal) -> str:
         fp = _fingerprint(proposal)
+        if fp is not None and fp in self._held_by_fingerprint:
+            return self._held_by_fingerprint[fp]
+        if proposal.trial is not None and proposal.trial.held:
+            self._held[proposal.id] = proposal
+            if fp is not None:
+                self._held_by_fingerprint[fp] = proposal.id
+            return proposal.id
         if fp is not None and fp in self._by_fingerprint:
             existing_id = self._by_fingerprint[fp]
             existing = self._proposals.get(existing_id)
+            if existing is not None and existing.status is not ProposalStatus.PENDING:
+                # Already decided in this process: the curator re-reads the
+                # whole session every pass, so without this an approved or
+                # rejected preference came straight back as a new card.
+                return existing_id
             if existing is not None and existing.status is ProposalStatus.PENDING:
                 # Lift confidence to the higher of the two so re-observed
                 # patterns gain weight without spawning a new card.

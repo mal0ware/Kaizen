@@ -40,6 +40,7 @@ class ProposalOut(BaseModel):
     confidence: float
     rationale: str
     summary: str
+    trial: str | None = None  # measured result, when proposal trials are on
 
 
 class DecisionOut(BaseModel):

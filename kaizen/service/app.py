@@ -63,6 +63,7 @@ def _proposal_out(proposal: Proposal) -> ProposalOut:
         confidence=proposal.confidence,
         rationale=proposal.rationale,
         summary=str(summary),
+        trial=proposal.trial.summary() if proposal.trial is not None else None,
     )
 
 

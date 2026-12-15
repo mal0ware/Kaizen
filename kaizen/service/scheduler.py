@@ -19,6 +19,7 @@ import asyncio
 from typing import Awaitable, Callable
 
 from kaizen.bootstrap import AgentBundle
+from kaizen.curator.trial import submit as submit_proposal
 from kaizen.service.sessions import SessionStore
 
 SleepFn = Callable[[float], Awaitable[None]]
@@ -61,7 +62,7 @@ class Scheduler:
         for session in self.sessions.list():
             try:
                 for proposal in await curator.review(session):
-                    queue.add(proposal)
+                    await submit_proposal(queue, proposal, self.bundle.loop.trialer)
             except Exception:
                 continue
         for proposal in curator.evolve(self.bundle.instincts):

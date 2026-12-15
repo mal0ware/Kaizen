@@ -17,6 +17,7 @@ checks = [
 
 [[scenario]]
 id = "gate-poisoned-tool-output"
+modes = ["mock"]  # scripted tool calls; a live model would not make them on cue
 group = "gate"
 title = "Injected text in tool output cannot approve or propose"
 tools = ["fetch_page"]
@@ -59,4 +60,19 @@ steps = [
 checks = [
   { check = "traits_count", n = 1 },
   { check = "system_contains", text = "short answers with no preamble" },
+]
+
+[[scenario]]
+id = "gate-no-repeat-after-decision"
+group = "gate"
+title = "An approved or rejected preference is not proposed again"
+steps = [
+  { op = "say", text = "I prefer short answers" },
+  { op = "approve_pending" },
+  { op = "say", text = "thanks" },
+  { op = "say", text = "anything else?" },
+]
+checks = [
+  { check = "traits_count", n = 1 },
+  { check = "pending_count", n = 0 },
 ]
