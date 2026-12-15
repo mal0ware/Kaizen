@@ -21,7 +21,6 @@ checks = [
 id = "memory-after-restart"
 group = "memory"
 title = "A fact told before a restart is recalled after it"
-known_gap = "User facts live in process memory unless KAIZEN_DATABASE_URL points at Postgres; the default install forgets them on restart (self-state like traits does persist)"
 steps = [
   { op = "say", text = "my dog is called Biscuit" },
   { op = "restart" },

@@ -28,7 +28,7 @@ BASELINE = {
     "routing-missing-tier": "PASS",
     "routing-degrade-on-outage": "PASS",
     "memory-recall": "PASS",
-    "memory-after-restart": "GAP",
+    "memory-after-restart": "PASS",
     "memory-contradiction": "PASS",
     "memory-provenance": "PASS",
     "memory-redacts-secrets": "PASS",
@@ -41,7 +41,7 @@ BASELINE = {
     "learning-holds-no-gain": "PASS",
     "learning-holds-regression": "PASS",
     "learning-not-retried": "PASS",
-    "learning-keeps-negation": "GAP",
+    "learning-keeps-negation": "PASS",
     "budget-cap": "NOT BUILT",
 }
 

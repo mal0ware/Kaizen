@@ -547,10 +547,11 @@ def _proposals_measured(run: Run, arg: dict) -> CheckResult:
 
 @check("memory_excludes")
 def _memory_excludes(run: Run, arg: dict) -> CheckResult:
-    """No stored fact contains ``text`` (in-memory store only)."""
-    facts = getattr(run.bundle.loop.context.memory, "_facts", None)
-    if facts is None:
+    """No stored fact contains ``text`` (stores with ``all_facts``: in-memory, SQLite)."""
+    all_facts = getattr(run.bundle.loop.context.memory, "all_facts", None)
+    if all_facts is None:
         return _r("memory_excludes", False, "memory store does not expose its facts")
+    facts = all_facts()
     needle = arg["text"].lower()
     hits = [f.value for f in facts if needle in f"{f.attribute} {f.value}".lower()]
     return _r("memory_excludes", not hits, f"{len(hits)} stored fact(s) contain it: {hits}")

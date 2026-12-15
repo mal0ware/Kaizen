@@ -35,7 +35,8 @@ class Settings(BaseSettings):
     service_port: int = 8420
     service_url: str = "http://127.0.0.1:8420"
 
-    # Infra (empty = use in-memory store; set to use self-hosted/managed Postgres)
+    # Infra. Empty database_url = user facts go to SQLite in state_dir
+    # (memory.sqlite); set it to use self-hosted/managed Postgres + pgvector.
     database_url: str | None = None
     redis_url: str | None = None
 

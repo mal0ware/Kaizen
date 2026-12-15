@@ -17,6 +17,10 @@ class InMemoryStore:
     async def add_fact(self, fact: Fact) -> None:
         self._facts.append(fact)
 
+    def all_facts(self) -> list[Fact]:
+        """Every stored fact (for evals and inspection)."""
+        return list(self._facts)
+
     async def touch(self, subject: str, attribute: str, value: str) -> None:
         """Mark a fact as seen again now, so a restated value outranks one it
         had been replaced by (recall breaks ties by recency)."""
