@@ -86,6 +86,10 @@ class Scribe:
             for fact in await self._extract(new):
                 key = (fact.subject, fact.attribute, fact.value)
                 if key in self._seen:
+                    # Restated: refresh its recency where the store supports it.
+                    touch = getattr(self.memory, "touch", None)
+                    if touch is not None:
+                        await touch(*key)
                     continue
                 self._seen[key] = None
                 while len(self._seen) > self.max_seen:

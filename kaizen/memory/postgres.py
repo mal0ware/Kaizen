@@ -79,7 +79,11 @@ class PostgresMemoryStore:
     async def search(self, query: str, k: int = 5) -> list[Fact]:
         vector = await self._embedder.embed(query)
         async with self._session() as session:
-            stmt = select(FactRow).order_by(FactRow.embedding.cosine_distance(vector)).limit(k)
+            stmt = (
+                select(FactRow)
+                .order_by(FactRow.embedding.cosine_distance(vector), FactRow.last_seen.desc())
+                .limit(k)
+            )
             rows = (await session.execute(stmt)).scalars().all()
         return [
             Fact(

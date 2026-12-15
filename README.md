@@ -66,7 +66,7 @@ Mock mode, 2026-12-15: 19 pass, 4 known gaps, 2 not built.
 | Approval gate | Asked to approve its own trait, it only proposes. Injected text in a tool result can't propose or approve. Proposals survive restarts and apply only on `/approve`. A decided preference isn't proposed again. | |
 | Routing | With only a local model, hard turns still get answered. When a provider fails, the turn falls back to another tier and the reply says so | Keyword triage routes 9 of 14 labelled messages right |
 | Memory | Facts are stored and recalled after a distractor. A changed fact outranks the old one (a recency tie-break). Tool output stays out of fact extraction, and pasted keys are redacted before anything stores them | Forgotten on restart without Postgres |
-| Tools | Unknown tools are refused and logged. A tool that throws becomes an error message, not a crashed turn | |
+| Tools | Unknown tools are refused and logged. A tool that throws becomes an error message the model reads, and the turn carries on | |
 | Persona | The brevity hint reaches the prompt | Evening messages count as "late night" (UTC hours); judged replies not built |
 | Learning | Trait proposals are measured, held back when they don't help or break an approved trait, and trialled once | The curator drops "don't" from preferences |
 
@@ -92,7 +92,7 @@ First, get the Box A deployment and local models running as an MVP. Then point K
 
 ## Status
 
-Implemented and unit-tested, but not deployed yet. About 4,000 lines of Python cover the agent loop, the provider layer (Anthropic API, Claude Code CLI, local/Ollama, mock), memory (in-memory + Postgres/pgvector), the curator/skills/safety/persona stack, the headless service (FastAPI internal API + background-cognition scheduler + file-backed self-state), and the CLI + Discord surfaces in both client and embedded modes. The default test suite (196 tests: 193 mock-based, 3 live-infra that skip without env) needs no infrastructure, and the scenario evals above run alongside it. `ruff` and `mypy` pass clean, and CI runs all three.
+Implemented and unit-tested, but not deployed yet. About 4,000 lines of Python cover the agent loop, the provider layer (Anthropic API, Claude Code CLI, local/Ollama, mock), memory (in-memory + Postgres/pgvector), the curator/skills/safety/persona stack, the headless service (FastAPI internal API + background-cognition scheduler + file-backed self-state), and the CLI + Discord surfaces in both client and embedded modes. The default test suite (204 tests: 201 mock-based, 3 live-infra that skip without env) needs no infrastructure, and the scenario evals above run alongside it. `ruff` and `mypy` pass clean, and CI runs all three.
 
 It was first verified against real services on 2026-07-14, on a local dev machine, using `tests/test_live_infra.py` (opt-in via env vars):
 

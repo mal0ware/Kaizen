@@ -39,12 +39,20 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 
-def redact(text: str) -> str:
-    """Replace likely secrets in ``text`` with ``«redacted:KIND»`` markers."""
+def redact(text: str, opaque: bool = True) -> str:
+    """Replace likely secrets in ``text`` with ``«redacted:KIND»`` markers.
+
+    ``opaque=False`` skips the catch-all "long opaque blob" rule, which also
+    masks git SHAs, sha256 hashes, long paths and URLs. The agent loop uses
+    that mode on live conversation, where those strings carry meaning and
+    only known key formats are worth stripping.
+    """
     if not text:
         return text
     redacted = text
     for pattern, kind in _PATTERNS:
+        if kind == "opaque" and not opaque:
+            continue
         if kind == "bearer":
             redacted = pattern.sub(lambda m: f"{m.group(1)}«redacted:bearer»", redacted)
         else:
@@ -52,7 +60,7 @@ def redact(text: str) -> str:
     return redacted
 
 
-def scrub_message(msg: Message) -> Message:
+def scrub_message(msg: Message, opaque: bool = True) -> Message:
     """Return a copy of ``msg`` with redacted content. Non-content fields
     (role, tool calls, ids, timestamps) are preserved as-is."""
-    return replace(msg, content=redact(msg.content))
+    return replace(msg, content=redact(msg.content, opaque=opaque))

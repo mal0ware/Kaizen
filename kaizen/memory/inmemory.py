@@ -5,7 +5,7 @@ The Postgres + pgvector store will implement the same MemoryStore interface.
 """
 from __future__ import annotations
 
-from kaizen.memory.base import Fact
+from kaizen.memory.base import Fact, _now
 
 
 class InMemoryStore:
@@ -16,6 +16,14 @@ class InMemoryStore:
 
     async def add_fact(self, fact: Fact) -> None:
         self._facts.append(fact)
+
+    async def touch(self, subject: str, attribute: str, value: str) -> None:
+        """Mark a fact as seen again now, so a restated value outranks one it
+        had been replaced by (recall breaks ties by recency)."""
+        now = _now()
+        for fact in self._facts:
+            if (fact.subject, fact.attribute, fact.value) == (subject, attribute, value):
+                fact.last_seen = now
 
     async def search(self, query: str, k: int = 5) -> list[Fact]:
         terms = [t for t in query.lower().split() if t]

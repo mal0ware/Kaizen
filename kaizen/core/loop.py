@@ -85,21 +85,29 @@ class AgentLoop:
 
     async def _complete(self, provider, request: CompletionRequest):  # type: ignore[no-untyped-def]
         """Call ``provider``; if it fails, try the other configured tiers in
-        fallback order. Returns (provider_used, response, failure_note). The
-        note is empty when the first choice answered; otherwise the reply says
-        which provider was down, so a fallback is never silent. If every
-        provider fails, the first error is raised."""
+        fallback order. Returns (provider_used, response, names_that_failed).
+        If every provider fails, the first error is raised."""
         try:
-            return provider, await provider.complete(request), ""
-        except Exception as first:
+            return provider, await provider.complete(request), []
+        except Exception:
+            failed = [provider.name]
             for other in self.router.fallbacks(provider):
                 try:
                     response = await other.complete(request)
                 except Exception:
+                    failed.append(other.name)
                     continue
-                note = f"[{provider.name} unavailable ({type(first).__name__}); answered by {other.name}] "
-                return other, response, note
+                return other, response, failed
             raise
+
+    @staticmethod
+    def _fallback_note(failed: list[str], provider) -> str:  # type: ignore[no-untyped-def]
+        """A fallback is never silent: the reply names every provider that
+        failed this turn and the one that answered."""
+        if not failed:
+            return ""
+        names = ", ".join(dict.fromkeys(failed))
+        return f"[{names} unavailable; answered by {provider.name}] "
 
     async def _run_tool(self, name: str, arguments: dict) -> str:
         """Run a tool; a missing or failing tool becomes a tool message the
@@ -115,15 +123,18 @@ class AgentLoop:
     async def handle(self, session: Session, user_message: Message) -> Message:
         # Redact likely credentials before the message is stored, sent to a
         # model, or seen by the scribe (kaizen.safety.redact).
-        session.add(scrub_message(user_message))
+        # The catch-all "opaque" rule is off here: it would also mask git
+        # SHAs, paths and URLs that the conversation needs.
+        user_message = scrub_message(user_message, opaque=False)
+        session.add(user_message)
         provider = self.router.choose(triage(user_message))
-        note = ""
+        failed: list[str] = []
 
         for _ in range(self.max_tool_rounds):
             messages = await self.context.build(session)
             request = CompletionRequest(messages=messages, tools=self.tools.specs())
-            provider, response, failed = await self._complete(provider, request)
-            note = note or failed
+            provider, response, round_failed = await self._complete(provider, request)
+            failed.extend(round_failed)
 
             if response.tool_calls:
                 session.add(
@@ -140,20 +151,28 @@ class AgentLoop:
                         Message(
                             role=Role.TOOL,
                             name=call.name,
-                            content=redact(result),
+                            content=redact(result, opaque=False),
                             tool_call_id=call.id,
                         )
                     )
                 continue
 
             assistant = session.add(
-                Message(role=Role.ASSISTANT, content=note + response.text, name=provider.name)
+                Message(
+                    role=Role.ASSISTANT,
+                    content=self._fallback_note(failed, provider) + response.text,
+                    name=provider.name,
+                )
             )
             await self._after_turn(session)
             return assistant
 
         assistant = session.add(
-            Message(role=Role.ASSISTANT, content="(stopped: tool-round limit)", name=provider.name)
+            Message(
+                role=Role.ASSISTANT,
+                content=self._fallback_note(failed, provider) + "(stopped: tool-round limit)",
+                name=provider.name,
+            )
         )
         await self._after_turn(session)
         return assistant

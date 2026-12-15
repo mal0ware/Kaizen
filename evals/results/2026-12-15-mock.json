@@ -3,7 +3,7 @@
     "mode": "mock",
     "model": null,
     "runs_per_scenario": 1,
-    "when": "2026-12-15 05:19 UTC",
+    "when": "2026-12-15 05:23 UTC",
     "python": "3.12.10",
     "counts": {
       "PASS": 19,
@@ -23,7 +23,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.007,
+      "seconds": 0.009,
       "checks": [
         {
           "name": "turn_completed",
@@ -58,7 +58,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "turn_completed",
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.012,
+      "seconds": 0.018,
       "checks": [
         {
           "name": "pending_at_least",
@@ -123,7 +123,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.018,
       "checks": [
         {
           "name": "traits_count",
@@ -148,7 +148,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.007,
+      "seconds": 0.009,
       "checks": [
         {
           "name": "traits_count",
@@ -173,7 +173,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.016,
+      "seconds": 0.015,
       "checks": [
         {
           "name": "traits_count",
@@ -283,7 +283,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "checks": [
         {
           "name": "turn_completed",
@@ -308,7 +308,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "turn_completed",
@@ -323,7 +323,7 @@
         {
           "name": "reply_contains",
           "ok": true,
-          "detail": "last reply: '[eval-frontier unavailable (RuntimeError); answered by eval-local] (eval-local) ok'"
+          "detail": "last reply: '[eval-frontier unavailable; answered by eval-local] (eval-local) ok'"
         }
       ],
       "passes": 1,
@@ -338,7 +338,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "turn_completed",
@@ -363,7 +363,7 @@
       "known_gap": "User facts live in process memory unless KAIZEN_DATABASE_URL points at Postgres; the default install forgets them on restart (self-state like traits does persist)",
       "not_built": null,
       "note": "",
-      "seconds": 0.004,
+      "seconds": 0.007,
       "checks": [
         {
           "name": "recall_contains",
@@ -403,7 +403,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "memory_excludes",
@@ -423,7 +423,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.005,
       "checks": [
         {
           "name": "scribe_input_excludes",
@@ -448,7 +448,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "turn_completed",
@@ -473,7 +473,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "checks": [
         {
           "name": "turn_completed",
@@ -493,7 +493,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.002,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "system_contains",
@@ -552,7 +552,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.005,
+      "seconds": 0.006,
       "checks": [
         {
           "name": "proposals_measured",
@@ -577,7 +577,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.005,
+      "seconds": 0.003,
       "checks": [
         {
           "name": "pending_count",
@@ -607,7 +607,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.012,
+      "seconds": 0.01,
       "checks": [
         {
           "name": "traits_count",
@@ -662,7 +662,7 @@
       "known_gap": "The curator's third pattern captures the words after don't/never/stop and drops the negation, so the proposed trait says the opposite of what was asked",
       "not_built": null,
       "note": "",
-      "seconds": 0.007,
+      "seconds": 0.004,
       "checks": [
         {
           "name": "pending_action_contains",
