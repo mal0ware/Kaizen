@@ -66,9 +66,16 @@ _HARD_PHRASES = re.compile(
 )
 
 
+def stakes(text: str) -> bool:
+    """True if the keyword rules see a high-stakes topic in ``text``."""
+    text = text.lower()
+    return bool(_STAKES.search(text) or _DESTRUCTIVE.search(text))
+
+
 def triage(message: Message) -> Difficulty:
+    """Keyword rules. The router's fallback when the classifier is unavailable."""
     text = message.content.lower().strip()
-    if _STAKES.search(text) or _DESTRUCTIVE.search(text):
+    if stakes(text):
         return Difficulty.HARD
     first = re.match(r"\W*([a-z]+)", text)
     if (first and first.group(1) in _HARD_OPENERS) or _HARD_PHRASES.search(text):
@@ -89,11 +96,40 @@ _DIFFICULTY_TO_TIER = {
 }
 
 
+def classify(message: Message) -> tuple[Difficulty, str]:
+    """Classifier triage with the keyword rules as fallback.
+
+    Returns the difficulty and which method decided ("classifier" or "rules").
+    The classifier only decides local versus frontier; length still maps a long
+    local message to MODERATE and a very long one to HARD, as in the rules.
+    """
+    from kaizen.orchestration import classifier
+
+    text = message.content.strip()
+    p = classifier.frontier_probability(text)
+    if p is None:
+        return triage(message), "rules"
+    if classifier.variant() == "stakes+classifier" and stakes(text):
+        return Difficulty.HARD, "classifier"
+    if p >= 0.5 or len(text) > 600:
+        return Difficulty.HARD, "classifier"
+    if len(text) > 120:
+        return Difficulty.MODERATE, "classifier"
+    return Difficulty.EASY, "classifier"
+
+
 class Router:
-    def __init__(self, providers: dict[Tier, Provider]):
+    def __init__(self, providers: dict[Tier, Provider], use_classifier: bool = False):
         if not providers:
             raise ValueError("Router needs at least one provider")
         self.providers = providers
+        self.use_classifier = use_classifier
+
+    def triage(self, message: Message) -> Difficulty:
+        """Classifier when enabled and available, else the keyword rules."""
+        if self.use_classifier:
+            return classify(message)[0]
+        return triage(message)
 
     def choose(self, difficulty: Difficulty) -> Provider:
         target = _DIFFICULTY_TO_TIER[difficulty]

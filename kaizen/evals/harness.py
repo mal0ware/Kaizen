@@ -35,7 +35,8 @@ from kaizen.core.models import Message, Role, ToolCall
 from kaizen.curator.apply import apply_approval
 from kaizen.curator.trial import DEFAULT_PROBES, ProposalTrialer
 from kaizen.memory.scribe import EXTRACTION_PROMPT, Scribe
-from kaizen.orchestration.router import Router, triage
+from kaizen.orchestration import classifier
+from kaizen.orchestration.router import Router, classify, triage
 from kaizen.providers.base import CompletionRequest, CompletionResponse, Provider, Tier
 from kaizen.tools.base import RunLocation
 
@@ -197,6 +198,8 @@ class Scenario:
     cases: list[dict] = field(default_factory=list)  # for kind = "route_table"
     threshold: float = 1.0
     kind: str = "conversation"  # "conversation" | "route_table"
+    triage: str = "rules"  # route_table: "rules" or "classifier" (SKIP if unavailable)
+    cases_from: str | None = None  # route_table: reuse another scenario's cases
     known_gap: str | None = None
     not_built: str | None = None
     modes: list[str] = field(default_factory=lambda: ["mock", "live"])
@@ -600,10 +603,14 @@ def _trial_verdicts(run: Run, arg: dict) -> CheckResult:
 async def _run_route_table(scenario: Scenario) -> ScenarioResult:
     providers = {t: EvalProvider(t) for t in Tier}
     router = Router(providers)  # type: ignore[arg-type]
+    if scenario.triage == "classifier" and classifier.frontier_probability("hello") is None:
+        return ScenarioResult(scenario, Status.SKIP, note="routing classifier unavailable (needs the router extra and the cached model)")
     checks: list[CheckResult] = []
     correct = 0
     for case in scenario.cases:
-        got = router.choose(triage(Message(role=Role.USER, content=case["text"]))).tier
+        message = Message(role=Role.USER, content=case["text"])
+        difficulty = classify(message)[0] if scenario.triage == "classifier" else triage(message)
+        got = router.choose(difficulty).tier
         want = _TIER_NAMES[case["want"]]
         ok = got is want
         correct += ok

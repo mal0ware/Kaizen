@@ -29,6 +29,8 @@ BASELINE = {
     "routing-degrade-on-outage": "PASS",
     "routing-dev-set": "PASS",
     "routing-test-set": "GAP",
+    # PASS where fastembed and the cached model are present, SKIP otherwise (CI).
+    "routing-test-set-classifier": ("PASS", "SKIP"),
     "memory-recall": "PASS",
     "memory-after-restart": "PASS",
     "memory-contradiction": "PASS",
@@ -61,7 +63,8 @@ def test_scenarios_load_with_unique_ids_and_known_checks():
 async def test_mock_baseline(scenario):
     result = await run_scenario(scenario, mode="mock")
     detail = [(c.name, c.ok, c.detail) for c in result.checks]
-    assert result.status.value == BASELINE[scenario.id], detail
+    want = BASELINE[scenario.id]
+    assert result.status.value in (want if isinstance(want, tuple) else (want,)), detail
 
 
 async def test_gate_rows_are_must_pass():

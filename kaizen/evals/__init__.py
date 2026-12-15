@@ -36,6 +36,12 @@ def load_scenarios(directory: Path = SCENARIO_DIR) -> list[Scenario]:
                 if spec.get("check") not in CHECKS:
                     raise ValueError(f"{scenario.id}: unknown check {spec.get('check')!r}")
             scenarios.append(scenario)
+    by_id = {s.id: s for s in scenarios}
+    for s in scenarios:
+        if s.cases_from:
+            if s.cases_from not in by_id:
+                raise ValueError(f"{s.id}: cases_from {s.cases_from!r} not found")
+            s.cases = by_id[s.cases_from].cases
     return scenarios
 
 

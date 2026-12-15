@@ -43,4 +43,4 @@ def build_router(settings: Settings, fallback: Provider) -> Router:
 
         providers[Tier.FRONTIER] = ClaudeCodeProvider(Tier.FRONTIER)
 
-    return Router(providers)
+    return Router(providers, use_classifier=settings.router_classifier)

@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     # proposal waits for its trial (seconds on a local GPU).
     trial_proposals: bool = False
 
+    # Routing: a small CPU classifier (bge-small embeddings + logistic
+    # regression, kaizen.orchestration.classifier) picks local vs frontier.
+    # Needs the `router` extra and the model in the local cache; without them,
+    # or with this off, the keyword rules decide.
+    router_classifier: bool = True
+
     # Behavior
     system_prompt: str = "You are Kaizen, a personal, always-improving assistant."
     talkativeness: float = 0.5

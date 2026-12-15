@@ -13,7 +13,7 @@ import asyncio
 from kaizen.core.context import ContextEngine
 from kaizen.core.models import Message, Role, Session
 from kaizen.curator.trial import submit as submit_proposal
-from kaizen.orchestration.router import Router, triage
+from kaizen.orchestration.router import Router
 from kaizen.providers.base import CompletionRequest
 from kaizen.safety.redact import redact, scrub_message
 from kaizen.tools.base import ToolRegistry
@@ -127,7 +127,7 @@ class AgentLoop:
         # SHAs, paths and URLs that the conversation needs.
         user_message = scrub_message(user_message, opaque=False)
         session.add(user_message)
-        provider = self.router.choose(triage(user_message))
+        provider = self.router.choose(self.router.triage(user_message))
         failed: list[str] = []
 
         for _ in range(self.max_tool_rounds):

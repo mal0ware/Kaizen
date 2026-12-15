@@ -159,3 +159,14 @@ cases = [
   { text = "need to pick between a 5k laptop-gpu rig and keeping the 3080 + cloud burst for training, walk me through cost and tradeoffs", want = "frontier", why = "multi-factor cost comparison, big spend" },
   { text = "my roommate wants me to cosign his lease, thoughts", want = "frontier", why = "legal/financial liability, short" },
 ]
+
+[[scenario]]
+id = "routing-test-set-classifier"
+group = "routing"
+title = "The CPU routing classifier picks the labelled tier on the 49 held-out messages"
+kind = "route_table"
+triage = "classifier"
+cases_from = "routing-test-set"
+threshold = 0.85
+# Trained on the dev rows only (evals/scripts/train_router.py). SKIP where
+# fastembed or the cached bge-small model is missing, as in CI.

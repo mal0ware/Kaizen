@@ -78,3 +78,40 @@ def test_triage_is_linear_on_a_huge_paste():
     start = time.perf_counter()
     _tier("drop " * 20000)
     assert time.perf_counter() - start < 1.0
+
+
+def test_classify_falls_back_to_rules_and_maps_probability(monkeypatch):
+    from kaizen.core.models import Message, Role
+    from kaizen.orchestration import classifier
+    from kaizen.orchestration.router import Difficulty, Router, classify
+
+    msg = lambda t: Message(role=Role.USER, content=t)  # noqa: E731
+    monkeypatch.setattr(classifier, "frontier_probability", lambda text: None)
+    assert classify(msg("Should I sell all my NVDA shares tomorrow?")) == (Difficulty.HARD, "rules")
+
+    monkeypatch.setattr(classifier, "variant", lambda: "stakes+classifier")
+    monkeypatch.setattr(classifier, "frontier_probability", lambda text: 0.1)
+    assert classify(msg("how do i exit vim")) == (Difficulty.EASY, "classifier")
+    assert classify(msg("x " * 100)) == (Difficulty.MODERATE, "classifier")
+    assert classify(msg("rm -rf the build dir?")) == (Difficulty.HARD, "classifier")  # stakes override
+    monkeypatch.setattr(classifier, "frontier_probability", lambda text: 0.9)
+    assert classify(msg("hm")) == (Difficulty.HARD, "classifier")
+
+    class P:
+        def __init__(self, tier):
+            self.tier, self.name = tier, str(tier)
+
+    from kaizen.providers.base import Tier
+
+    router = Router({t: P(t) for t in Tier}, use_classifier=False)  # type: ignore[misc]
+    assert router.triage(msg("hm")) is Difficulty.EASY  # rules, classifier ignored when off
+
+
+def test_weights_file_matches_the_model():
+    import json
+
+    from kaizen.orchestration.classifier import EMBED_MODEL, WEIGHTS_PATH
+
+    data = json.loads(WEIGHTS_PATH.read_text(encoding="utf-8"))
+    assert data["model"] == EMBED_MODEL and len(data["weights"]) == 384
+    assert data["trained_on"] == ["routing-labelled-set", "routing-dev-set"]
