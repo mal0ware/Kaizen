@@ -53,7 +53,9 @@ class Settings(BaseSettings):
     # /approve, run a fixed probe set on the LOCAL model with and without it and
     # hold it back unless a programmatic scorer shows a gain. Costs about ten
     # local completions per new proposal; off by default (the mock model makes
-    # the numbers meaningless). Turn on with a real local model.
+    # the numbers meaningless). Turn on with a real local model. Note: the
+    # daemon runs per-turn learning inline, so the turn that creates a new
+    # proposal waits for its trial (seconds on a local GPU).
     trial_proposals: bool = False
 
     # Behavior

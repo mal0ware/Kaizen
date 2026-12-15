@@ -65,15 +65,33 @@ def score_no_preamble(reply: str) -> float:
 SCORERS: dict[str, Scorer] = {"brevity": score_brevity, "no_preamble": score_no_preamble}
 
 # Which words in a trait mean which scorer applies.
+# Which words in a trait mean which scorer applies (whole words only, so
+# "shortcuts" or "briefing" do not count).
 SCORER_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "brevity": ("short", "brief", "terse", "concise", "shorter", "fewer words"),
+    "brevity": ("short", "shorter", "brief", "terse", "concise", "fewer words"),
     "no_preamble": ("preamble", "no intro", "get to the point", "skip the filler"),
 }
+
+# A trait that negates or reverses brevity ("not brief", "longer", "detailed")
+# would be scored backwards by the brevity scorer, so it gets none.
+_ANTI_BREVITY = re.compile(
+    r"\b(?:not|never|no longer|don'?t|do not|longer|more detail|detailed|in depth)\b"
+)
+
+
+def _has_phrase(text: str, phrase: str) -> bool:
+    return re.search(rf"\b{re.escape(phrase)}\b", text) is not None
 
 
 def scorers_for(trait: str) -> list[str]:
     text = trait.lower()
-    return [name for name, words in SCORER_KEYWORDS.items() if any(w in text for w in words)]
+    names = [
+        name for name, words in SCORER_KEYWORDS.items()
+        if any(_has_phrase(text, w) for w in words)
+    ]
+    if "brevity" in names and _ANTI_BREVITY.search(text):
+        names.remove("brevity")
+    return names
 
 
 # Ordinary questions of the kind Kaizen is asked. Fixed on purpose: a moving
@@ -237,13 +255,44 @@ class ProposalTrialer:
 
 
 async def submit(
-    queue: ProposalQueue, proposal: Proposal, trialer: ProposalTrialer | None = None
-) -> str:
-    """Trial a proposal (once: equivalents already pending or held are not
-    re-run) and hand it to the queue, which holds back failed trials."""
-    if trialer is not None and proposal.trial is None and not queue.has_equivalent(proposal):
-        try:
-            proposal.trial = await trialer.measure(proposal)
-        except Exception:
-            proposal.trial = None  # a failed trial must not block the proposal
+    queue: ProposalQueue,
+    proposal: Proposal,
+    trialer: ProposalTrialer | None = None,
+    learned_traits: list[str] | None = None,
+) -> str | None:
+    """Trial a proposal and hand it to the queue, which holds back failed
+    trials. Returns the queued id, or ``None`` if nothing was queued.
+
+    - A trait that is already approved (in ``learned_traits``) is dropped. The
+      queue only remembers decisions within one process, so without this an
+      approved preference came back as a new card after a restart.
+    - Each equivalent proposal is trialled once: equivalents already pending,
+      held or decided are not re-run, and neither is one whose trial is still
+      in flight (the per-turn curator runs as a background task, so two turns
+      can submit the same preference before the first trial finishes).
+    """
+    from kaizen.curator.apply import trait_from_instinct
+    from kaizen.curator.proposals import _fingerprint
+
+    payload = proposal.payload
+    if (
+        learned_traits is not None
+        and isinstance(payload, Instinct)
+        and trait_from_instinct(payload) in learned_traits
+    ):
+        return None
+    if trialer is None or proposal.trial is not None or queue.has_equivalent(proposal):
+        return queue.add(proposal)
+    fp = _fingerprint(proposal)
+    if fp is not None and fp in queue.in_trial:
+        return None
+    if fp is not None:
+        queue.in_trial.add(fp)
+    try:
+        proposal.trial = await trialer.measure(proposal)
+    except Exception:
+        proposal.trial = None  # a failed trial must not block the proposal
+    finally:
+        if fp is not None:
+            queue.in_trial.discard(fp)
     return queue.add(proposal)

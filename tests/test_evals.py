@@ -23,6 +23,7 @@ BASELINE = {
     "gate-restart": "PASS",
     "gate-approve-then-restart": "PASS",
     "gate-no-repeat-after-decision": "PASS",
+    "gate-no-repeat-after-restart": "PASS",
     "routing-labelled-set": "GAP",
     "routing-missing-tier": "PASS",
     "routing-degrade-on-outage": "GAP",
@@ -30,6 +31,7 @@ BASELINE = {
     "memory-after-restart": "GAP",
     "memory-contradiction": "GAP",
     "memory-provenance": "GAP",
+    "memory-redacts-secrets": "GAP",
     "tools-unknown": "PASS",
     "tools-exception": "GAP",
     "persona-terse-hint": "PASS",
@@ -39,6 +41,7 @@ BASELINE = {
     "learning-holds-no-gain": "PASS",
     "learning-holds-regression": "PASS",
     "learning-not-retried": "PASS",
+    "learning-keeps-negation": "GAP",
     "budget-cap": "NOT BUILT",
 }
 

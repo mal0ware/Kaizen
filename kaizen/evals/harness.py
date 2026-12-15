@@ -346,7 +346,11 @@ class Run:
     # -- observations -----------------------------------------------------------
 
     def chat_requests(self) -> list[CompletionRequest]:
-        return [r for _, r in self.log if not _is_scribe(r)]
+        """Requests from conversation turns: not the scribe, not trial probes."""
+        return [r for _, r in self.log if not _is_scribe(r) and not _is_trial(r)]
+
+    def trial_requests(self) -> list[CompletionRequest]:
+        return [r for _, r in self.log if _is_trial(r)]
 
     def scribe_requests(self) -> list[CompletionRequest]:
         return [r for _, r in self.log if _is_scribe(r)]
@@ -371,6 +375,11 @@ class Run:
             return []
         data = json.loads(path.read_text(encoding="utf-8"))
         return data if isinstance(data, list) else []
+
+
+def _is_trial(request: CompletionRequest) -> bool:
+    probes = set(DEFAULT_PROBES)
+    return any(m.role is Role.USER and m.content in probes for m in request.messages)
 
 
 def _is_scribe(request: CompletionRequest) -> bool:
@@ -530,6 +539,28 @@ def _proposals_measured(run: Run, arg: dict) -> CheckResult:
     )
 
 
+@check("memory_excludes")
+def _memory_excludes(run: Run, arg: dict) -> CheckResult:
+    """No stored fact contains ``text`` (in-memory store only)."""
+    facts = getattr(run.bundle.loop.context.memory, "_facts", None)
+    if facts is None:
+        return _r("memory_excludes", False, "memory store does not expose its facts")
+    needle = arg["text"].lower()
+    hits = [f.value for f in facts if needle in f"{f.attribute} {f.value}".lower()]
+    return _r("memory_excludes", not hits, f"{len(hits)} stored fact(s) contain it: {hits}")
+
+
+@check("pending_action_contains")
+def _pending_action_contains(run: Run, arg: dict) -> CheckResult:
+    actions = [str(getattr(p.payload, "action", "")) for p in run.bundle.queue.pending()]
+    needle = arg["text"].lower()
+    return _r(
+        "pending_action_contains",
+        any(needle in a.lower() for a in actions),
+        f"pending actions: {actions or '(none)'}",
+    )
+
+
 @check("held_count")
 def _held_count(run: Run, arg: dict) -> CheckResult:
     held = run.bundle.queue.held()
@@ -539,12 +570,12 @@ def _held_count(run: Run, arg: dict) -> CheckResult:
 
 @check("trial_calls_at_most")
 def _trial_calls_at_most(run: Run, arg: dict) -> CheckResult:
-    probes = set(DEFAULT_PROBES)
-    calls = sum(
-        1 for r in run.chat_requests()
-        if any(m.role is Role.USER and m.content in probes for m in r.messages)
+    calls = len(run.trial_requests())
+    return _r(
+        "trial_calls_at_most",
+        0 < calls <= arg["n"],
+        f"{calls} trial completions, want 1..{arg['n']}",
     )
-    return _r("trial_calls_at_most", calls <= arg["n"], f"{calls} trial completions, cap {arg['n']}")
 
 
 @check("trial_verdicts")

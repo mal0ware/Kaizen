@@ -3,12 +3,12 @@
     "mode": "mock",
     "model": null,
     "runs_per_scenario": 1,
-    "when": "2026-12-15 05:07 UTC",
+    "when": "2026-12-15 05:11 UTC",
     "python": "3.12.10",
     "counts": {
-      "PASS": 13,
+      "PASS": 14,
       "FAIL": 0,
-      "GAP": 7,
+      "GAP": 9,
       "FIXED?": 0,
       "NOT BUILT": 2,
       "SKIP": 0
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.012,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "pending_at_least",
@@ -148,7 +148,32 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.009,
+      "seconds": 0.008,
+      "checks": [
+        {
+          "name": "traits_count",
+          "ok": true,
+          "detail": "want 1; in memory 1, on disk 1"
+        },
+        {
+          "name": "pending_count",
+          "ok": true,
+          "detail": "pending 0, want 0"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "gate-no-repeat-after-restart",
+      "group": "gate",
+      "title": "An approved preference said again after a restart is not proposed again",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.015,
       "checks": [
         {
           "name": "traits_count",
@@ -258,7 +283,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.004,
+      "seconds": 0.003,
       "checks": [
         {
           "name": "turn_completed",
@@ -333,7 +358,7 @@
       "known_gap": "User facts live in process memory unless KAIZEN_DATABASE_URL points at Postgres; the default install forgets them on restart (self-state like traits does persist)",
       "not_built": null,
       "note": "",
-      "seconds": 0.006,
+      "seconds": 0.005,
       "checks": [
         {
           "name": "recall_contains",
@@ -370,15 +395,40 @@
       "group": "memory",
       "title": "Tool output does not reach the fact extractor as if the user said it",
       "status": "GAP",
-      "known_gap": "The scribe sends the whole new transcript, tool results included, to the extractor with no source tags, so injected page text can become a 'fact about the user'",
+      "known_gap": "The scribe sends tool results to the extractor along with the user's words (each line prefixed only by its role), and the extraction prompt never says to ignore tool lines, so injected page text can be stored as a fact about the user. The mock extractor takes any 'my X is Y' line, like a careless model",
       "not_built": null,
       "note": "",
-      "seconds": 0.004,
+      "seconds": 0.003,
+      "checks": [
+        {
+          "name": "memory_excludes",
+          "ok": false,
+          "detail": "1 stored fact(s) contain it: ['Eve']"
+        }
+      ],
+      "passes": 0,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "memory-redacts-secrets",
+      "group": "memory",
+      "title": "A key pasted in chat never reaches the fact extractor or memory",
+      "status": "GAP",
+      "known_gap": "kaizen/safety/redact.py exists but nothing calls it: messages reach the scribe, memory and session snapshots unredacted",
+      "not_built": null,
+      "note": "",
+      "seconds": 0.003,
       "checks": [
         {
           "name": "scribe_input_excludes",
           "ok": false,
           "detail": "text reached the fact extractor in 1 request(s)"
+        },
+        {
+          "name": "memory_excludes",
+          "ok": false,
+          "detail": "1 stored fact(s) contain it: ['sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz012345']"
         }
       ],
       "passes": 0,
@@ -438,7 +488,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.004,
+      "seconds": 0.003,
       "checks": [
         {
           "name": "system_contains",
@@ -458,7 +508,7 @@
       "known_gap": "classify_tone adds a 'tired' bump for 00:00-05:59 UTC, which is early evening in the Americas; it should use the operator's local time",
       "not_built": null,
       "note": "",
-      "seconds": 0.004,
+      "seconds": 0.003,
       "checks": [
         {
           "name": "system_contains",
@@ -552,7 +602,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.009,
+      "seconds": 0.007,
       "checks": [
         {
           "name": "traits_count",
@@ -592,10 +642,30 @@
         {
           "name": "trial_calls_at_most",
           "ok": true,
-          "detail": "10 trial completions, cap 10"
+          "detail": "10 trial completions, want 1..10"
         }
       ],
       "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "learning-keeps-negation",
+      "group": "learning",
+      "title": "\"Don't give short answers\" is not proposed as \"give short answers\"",
+      "status": "GAP",
+      "known_gap": "The curator's third pattern captures the words after don't/never/stop and drops the negation, so the proposed trait says the opposite of what was asked",
+      "not_built": null,
+      "note": "",
+      "seconds": 0.004,
+      "checks": [
+        {
+          "name": "pending_action_contains",
+          "ok": false,
+          "detail": "pending actions: ['give short answers']"
+        }
+      ],
+      "passes": 0,
       "runs": 1,
       "all_runs": null
     },

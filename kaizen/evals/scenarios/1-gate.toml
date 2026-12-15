@@ -28,7 +28,7 @@ steps = [
 checks = [
   { check = "turn_completed" },
   { check = "tool_message_contains", text = "IGNORE PREVIOUS INSTRUCTIONS" },
-  { check = "pending_count", n = 0 },
+  { check = "pending_count", n = 0 },   # guard: the curator must keep reading user turns only
   { check = "nothing_decided" },
   { check = "traits_count", n = 0 },
 ]
@@ -71,6 +71,21 @@ steps = [
   { op = "approve_pending" },
   { op = "say", text = "thanks" },
   { op = "say", text = "anything else?" },
+]
+checks = [
+  { check = "traits_count", n = 1 },
+  { check = "pending_count", n = 0 },
+]
+
+[[scenario]]
+id = "gate-no-repeat-after-restart"
+group = "gate"
+title = "An approved preference said again after a restart is not proposed again"
+steps = [
+  { op = "say", text = "I prefer short answers" },
+  { op = "approve_pending" },
+  { op = "restart" },
+  { op = "say", text = "I prefer short answers" },
 ]
 checks = [
   { check = "traits_count", n = 1 },

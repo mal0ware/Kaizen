@@ -74,6 +74,7 @@ class ProposalQueue:
         self._by_fingerprint: dict[tuple, str] = {}
         self._held: dict[str, Proposal] = {}
         self._held_by_fingerprint: dict[tuple, str] = {}
+        self.in_trial: set[tuple] = set()  # fingerprints with a trial running
         # A persistence-backed gate may already hold pending proposals from a
         # previous run — adopt them so listing and dedup see the same state.
         if gate is not None:

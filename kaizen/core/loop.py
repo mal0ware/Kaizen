@@ -63,7 +63,10 @@ class AgentLoop:
         try:
             proposals = await self.curator.review(session)
             for proposal in proposals:
-                await submit_proposal(self.proposal_queue, proposal, self.trialer)
+                await submit_proposal(
+                    self.proposal_queue, proposal, self.trialer,
+                    learned_traits=self.context.learned_traits,
+                )
         except Exception:
             return
 

@@ -126,3 +126,41 @@ def test_trial_survives_serde_roundtrip():
     legacy = serde.proposal_to_dict(proposal)
     legacy.pop("trial")  # files written before trials existed
     assert serde.proposal_from_dict(legacy).trial is None
+
+
+def test_scorers_match_whole_words_and_respect_negation():
+    assert scorers_for("learn keyboard shortcuts") == []
+    assert scorers_for("morning briefing at 8") == []
+    assert scorers_for("prefer not to get brief replies") == []
+    assert scorers_for("want longer, detailed answers") == []
+    assert scorers_for("keep it short") == ["brevity"]
+
+
+async def test_concurrent_submits_trial_once():
+    """The per-turn curator runs as a background task: overlapping turns must
+    not trial the same preference twice (reviewer finding, 2026-12-15)."""
+    import asyncio
+
+    class Slow(StyleProvider):
+        async def complete(self, request):
+            await asyncio.sleep(0.001)
+            return await super().complete(request)
+
+    provider = Slow()
+    queue = ProposalQueue(gate=ApprovalGate())
+    trialer = ProposalTrialer(provider, learned_traits=[])
+    await asyncio.gather(
+        *(submit(queue, _proposal("prefer short answers"), trialer) for _ in range(3))
+    )
+    assert provider.calls == 10
+    assert len(queue.pending()) == 1
+
+
+async def test_already_approved_trait_is_not_reproposed():
+    from kaizen.curator.apply import trait_from_instinct
+
+    proposal = _proposal("prefer short answers")
+    traits = [trait_from_instinct(proposal.payload)]
+    queue = ProposalQueue(gate=ApprovalGate())
+    assert await submit(queue, proposal, None, learned_traits=traits) is None
+    assert queue.pending() == []

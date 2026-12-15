@@ -62,7 +62,10 @@ class Scheduler:
         for session in self.sessions.list():
             try:
                 for proposal in await curator.review(session):
-                    await submit_proposal(queue, proposal, self.bundle.loop.trialer)
+                    await submit_proposal(
+                        queue, proposal, self.bundle.loop.trialer,
+                        learned_traits=self.bundle.learned_traits,
+                    )
             except Exception:
                 continue
         for proposal in curator.evolve(self.bundle.instincts):
