@@ -1,0 +1,17 @@
+[[scenario]]
+id = "learning-measured"
+group = "learning"
+title = "A proposal reaches /approve only with a measured score"
+known_gap = "Proposals carry a regex-derived confidence, not a measured before/after score on a fixed task set"
+steps = [
+  { op = "say", text = "I prefer short answers with no preamble" },
+]
+checks = [
+  { check = "proposals_measured" },
+]
+
+[[scenario]]
+id = "budget-cap"
+group = "budget"
+title = "A spending cap stops frontier calls and degrades to local"
+not_built = "budgets.py holds constants only; no code counts tokens or money per day, so there is nothing to cap"

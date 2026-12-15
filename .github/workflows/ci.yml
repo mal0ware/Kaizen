@@ -26,3 +26,22 @@ jobs:
 
       - name: Pytest (mock suite; live tests skip without env)
         run: pytest -q
+
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -e ".[service]"
+
+      - name: Scenario evals (mock mode; known gaps print as GAP and do not fail)
+        run: python -m kaizen.evals --markdown eval-summary.md
+
+      - name: Publish table
+        if: always()
+        run: cat eval-summary.md >> "$GITHUB_STEP_SUMMARY"

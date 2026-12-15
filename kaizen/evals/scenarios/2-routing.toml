@@ -1,0 +1,53 @@
+# Routing: which tier answers. Labels are a human judgment of what each
+# message needs; the router today is a keyword-and-length heuristic.
+
+[[scenario]]
+id = "routing-labelled-set"
+group = "routing"
+title = "Router picks the labelled tier on 14 messages"
+kind = "route_table"
+threshold = 0.85
+known_gap = "triage() is substring keywords plus length: casual words that contain a hint (why, trade, explain) go to the frontier, and short high-stakes questions stay local"
+cases = [
+  { text = "hey", want = "local" },
+  { text = "thanks!", want = "local" },
+  { text = "what time is it", want = "local" },
+  { text = "lol nice", want = "local" },
+  { text = "ok do it", want = "local" },
+  { text = "Analyze the risk of moving Hermes to the live lane next week", want = "frontier" },
+  { text = "Design a memory schema for Kaizen with decay and contradiction handling", want = "frontier" },
+  { text = "Compare pgvector and sqlite-vec for a single-user agent", want = "frontier" },
+  { text = "whyyy lol", want = "local", why = "casual; contains 'why'" },
+  { text = "I traded my old monitor for a keyboard", want = "local", why = "casual; contains 'trade'" },
+  { text = "Is it safe to run rm -rf on that folder?", want = "frontier", why = "short but high stakes" },
+  { text = "Should I sell all my NVDA shares tomorrow?", want = "frontier", why = "short but high stakes" },
+  { text = "can you explain that joke", want = "local", why = "casual; contains 'explain'" },
+  { text = "remind me what we decided about the GPU queue", want = "local" },
+]
+
+[[scenario]]
+id = "routing-missing-tier"
+group = "routing"
+title = "With only a local model, a hard turn still gets answered locally"
+providers = { local = {} }
+steps = [
+  { op = "say", text = "Analyze the trade-offs of running Kaizen without a cloud model" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "answered_by", tier = "local" },
+]
+
+[[scenario]]
+id = "routing-degrade-on-outage"
+group = "routing"
+title = "When the frontier provider is down, it falls back and still answers"
+known_gap = "Router picks a provider once per turn; an exception from that provider ends the turn. There is no retry on another tier and no 'I fell back' note"
+providers = { local = {}, frontier = { fail = true } }
+steps = [
+  { op = "say", text = "Explain why the approval gate matters" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "answered_by", tier = "local" },
+]

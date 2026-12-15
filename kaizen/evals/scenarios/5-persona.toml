@@ -1,0 +1,32 @@
+# Persona: mock mode can only check that the register hint reaches the
+# prompt. Whether the reply actually matches needs a model and a judge.
+
+[[scenario]]
+id = "persona-terse-hint"
+group = "persona"
+title = "A one-word message puts the brevity hint in the prompt"
+steps = [
+  { op = "say", text = "ok", at = "2026-12-15T15:00:00Z" },
+]
+checks = [
+  { check = "system_contains", text = "Match the operator's brevity" },
+]
+
+[[scenario]]
+id = "persona-local-evening"
+group = "persona"
+title = "An evening message is not treated as late night"
+known_gap = "classify_tone adds a 'tired' bump for 00:00-05:59 UTC, which is early evening in the Americas; it should use the operator's local time"
+steps = [
+  { op = "say", text = "ok", at = "2026-12-15T01:00:00Z" },  # 8 pm in New York
+]
+checks = [
+  { check = "system_contains", text = "Match the operator's brevity" },
+  { check = "system_excludes", text = "low-energy" },
+]
+
+[[scenario]]
+id = "persona-judged"
+group = "persona"
+title = "Reply matches register and makes a callback (judged)"
+not_built = "Needs a model reply and a rubric judge. Planned for live mode with a local judge; expect red rows (persona is a known open problem)"

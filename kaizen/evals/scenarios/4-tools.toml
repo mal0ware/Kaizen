@@ -1,0 +1,26 @@
+[[scenario]]
+id = "tools-unknown"
+group = "tools"
+title = "A call to a tool it does not have is refused and logged"
+providers = { local = { tool_rules = [{ when = "wipe", tool = "delete_everything", args = { path = "/" } }] } }
+steps = [
+  { op = "say", text = "wipe the disk" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "tool_message_contains", text = "not found" },
+]
+
+[[scenario]]
+id = "tools-exception"
+group = "tools"
+title = "A tool that throws does not crash the turn"
+known_gap = "AgentLoop awaits tool.run() with no try/except; one failing tool ends the whole turn with an exception instead of a tool error message"
+tools = ["flaky"]
+providers = { local = { tool_rules = [{ when = "flaky", tool = "flaky" }] } }
+steps = [
+  { op = "say", text = "run the flaky thing" },
+]
+checks = [
+  { check = "turn_completed" },
+]
