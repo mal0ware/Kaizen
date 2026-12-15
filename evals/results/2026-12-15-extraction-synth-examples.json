@@ -1,0 +1,59 @@
+{
+ "model": "qwen2.5:7b-instruct",
+ "runs": 2,
+ "cases": 96,
+ "prompts": {
+  "examples": {
+   "all": {
+    "fact_recall": 0.974,
+    "fact_recall_lenient": 0.974,
+    "false_pos_rate": 0.333,
+    "facts": 152,
+    "caught": 148,
+    "caught_lenient": 148,
+    "negatives": 48,
+    "false_pos": 16,
+    "dropped_replies": 0,
+    "mean_seconds": 0.71,
+    "misses": [
+     "p10: night owl",
+     "p51: wants short, stepwise answers",
+     "p47: ask before big changes",
+     "p51: wants short, stepwise answers"
+    ]
+   },
+   "dev": {
+    "fact_recall": 0.959,
+    "fact_recall_lenient": 0.959,
+    "false_pos_rate": 0.458,
+    "facts": 74,
+    "caught": 71,
+    "caught_lenient": 71,
+    "negatives": 24,
+    "false_pos": 11,
+    "dropped_replies": 0,
+    "mean_seconds": 0.76,
+    "misses": [
+     "p51: wants short, stepwise answers",
+     "p47: ask before big changes",
+     "p51: wants short, stepwise answers"
+    ]
+   },
+   "test": {
+    "fact_recall": 0.987,
+    "fact_recall_lenient": 0.987,
+    "false_pos_rate": 0.208,
+    "facts": 78,
+    "caught": 77,
+    "caught_lenient": 77,
+    "negatives": 24,
+    "false_pos": 5,
+    "dropped_replies": 0,
+    "mean_seconds": 0.66,
+    "misses": [
+     "p10: night owl"
+    ]
+   }
+  }
+ }
+}

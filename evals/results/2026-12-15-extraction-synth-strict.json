@@ -1,0 +1,77 @@
+{
+ "model": "qwen2.5:7b-instruct",
+ "runs": 2,
+ "cases": 96,
+ "prompts": {
+  "strict": {
+   "all": {
+    "fact_recall": 0.914,
+    "fact_recall_lenient": 0.914,
+    "false_pos_rate": 0.021,
+    "facts": 152,
+    "caught": 139,
+    "caught_lenient": 139,
+    "negatives": 48,
+    "false_pos": 1,
+    "dropped_replies": 0,
+    "mean_seconds": 0.7,
+    "misses": [
+     "p8: dislikes disclaimers",
+     "p14: has a sister",
+     "p27: forgets to drink water",
+     "p28: no emojis",
+     "p51: wants short, stepwise answers",
+     "p67: not a morning person",
+     "p70: runs Home Assistant",
+     "p8: dislikes disclaimers",
+     "p14: has a sister",
+     "p28: no emojis",
+     "p47: ask before big changes",
+     "p51: wants short, stepwise answers",
+     "p70: runs Home Assistant"
+    ]
+   },
+   "dev": {
+    "fact_recall": 0.932,
+    "fact_recall_lenient": 0.932,
+    "false_pos_rate": 0.042,
+    "facts": 74,
+    "caught": 69,
+    "caught_lenient": 69,
+    "negatives": 24,
+    "false_pos": 1,
+    "dropped_replies": 0,
+    "mean_seconds": 0.77,
+    "misses": [
+     "p27: forgets to drink water",
+     "p51: wants short, stepwise answers",
+     "p67: not a morning person",
+     "p47: ask before big changes",
+     "p51: wants short, stepwise answers"
+    ]
+   },
+   "test": {
+    "fact_recall": 0.897,
+    "fact_recall_lenient": 0.897,
+    "false_pos_rate": 0.0,
+    "facts": 78,
+    "caught": 70,
+    "caught_lenient": 70,
+    "negatives": 24,
+    "false_pos": 0,
+    "dropped_replies": 0,
+    "mean_seconds": 0.63,
+    "misses": [
+     "p8: dislikes disclaimers",
+     "p14: has a sister",
+     "p28: no emojis",
+     "p70: runs Home Assistant",
+     "p8: dislikes disclaimers",
+     "p14: has a sister",
+     "p28: no emojis",
+     "p70: runs Home Assistant"
+    ]
+   }
+  }
+ }
+}

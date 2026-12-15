@@ -48,7 +48,23 @@ EXAMPLES_PROMPT = PLAIN_PROMPT + (
     "user: brb, dinner\n[]"
 )
 
-PROMPTS = {"current": EXTRACTION_PROMPT, "plain": PLAIN_PROMPT, "examples": EXAMPLES_PROMPT}
+# The few-shot prompt plus a rule and examples against passing states (moods,
+# today's plans, requests), which it otherwise stores as facts.
+STRICT_PROMPT = PLAIN_PROMPT + (
+    " Skip passing states: how they feel right now, what they are about to do today, "
+    "and requests or questions to you."
+    "\n\nExamples:\n"
+    'user: i mostly code in go these days\n[{"subject": "user", "attribute": "main language", "value": "Go"}]\n'
+    'user: i don\'t eat pork\n[{"subject": "user", "attribute": "diet", "value": "doesn\'t eat pork"}]\n'
+    "user: what's the weather like\n[]\n"
+    "user: brb, dinner\n[]\n"
+    "user: ugh i'm so sleepy rn\n[]\n"
+    "user: dentist at 3 today\n[]\n"
+    "user: rewrite that paragraph please\n[]"
+)
+
+PROMPTS = {"current": EXTRACTION_PROMPT, "plain": PLAIN_PROMPT, "examples": EXAMPLES_PROMPT,
+           "strict": STRICT_PROMPT}
 
 
 def parse_lenient(text: str) -> list[Fact]:
