@@ -33,3 +33,22 @@ def test_fallbacks_skip_failed_and_start_local():
     router = Router({Tier.LOCAL: local, Tier.CHEAP: cheap, Tier.FRONTIER: frontier})
     assert router.fallbacks(frontier) == [local, cheap]
     assert router.fallbacks(local) == [cheap, frontier]
+
+
+def _tier(text: str):
+    from kaizen.core.models import Message, Role
+    from kaizen.orchestration.router import triage
+
+    return triage(Message(role=Role.USER, content=text))
+
+
+def test_triage_stakes_beat_shortness_and_casual_beats_hints():
+    from kaizen.orchestration.router import Difficulty
+
+    assert _tier("Should I sell all my NVDA shares tomorrow?") is Difficulty.HARD
+    assert _tier("rm -rf that folder lol?") is Difficulty.HARD  # stakes win over casual
+    assert _tier("whyyy lol") is Difficulty.EASY
+    assert _tier("I traded my old monitor for a keyboard") is Difficulty.EASY
+    assert _tier("i compared two cereals today") is Difficulty.EASY
+    assert _tier("Compare pgvector and sqlite-vec") is Difficulty.HARD
+    assert _tier("what are the trade-offs here") is Difficulty.HARD

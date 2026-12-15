@@ -7,7 +7,6 @@ group = "routing"
 title = "Router picks the labelled tier on 14 messages"
 kind = "route_table"
 threshold = 0.85
-known_gap = "triage() is substring keywords plus length: casual words that contain a hint (why, trade, explain) go to the frontier, and short high-stakes questions stay local"
 cases = [
   { text = "hey", want = "local" },
   { text = "thanks!", want = "local" },
@@ -44,10 +43,119 @@ group = "routing"
 title = "When the frontier provider is down, it falls back, answers, and says so"
 providers = { local = {}, frontier = { fail = true } }
 steps = [
-  { op = "say", text = "Explain why the approval gate matters" },
+  { op = "say", text = "Analyze the trade-offs of the approval gate" },
 ]
 checks = [
   { check = "turn_completed" },
   { check = "answered_by", tier = "local" },
   { check = "reply_contains", text = "unavailable" },
+]
+
+[[scenario]]
+id = "routing-dev-set"
+group = "routing"
+title = "Router picks the labelled tier on 40 more messages (dev set)"
+kind = "route_table"
+threshold = 0.85
+cases = [
+  { text = "good morning", want = "local" },
+  { text = "what's 15% of 80", want = "local" },
+  { text = "add milk to my list", want = "local" },
+  { text = "why not lol", want = "local", why = "casual why" },
+  { text = "that's so risky haha", want = "local", why = "casual risk" },
+  { text = "the trade deadline is friday right", want = "local", why = "sports trade" },
+  { text = "rename this file to notes.md", want = "local" },
+  { text = "set a reminder for 5pm", want = "local" },
+  { text = "what's the weather tomorrow", want = "local" },
+  { text = "how do you spell necessary", want = "local" },
+  { text = "translate 'thank you' to japanese", want = "local" },
+  { text = "lol why is he like that", want = "local", why = "casual why" },
+  { text = "i compared two cereals today, both mid", want = "local", why = "casual compare" },
+  { text = "summarize this in one line", want = "local" },
+  { text = "convert 5 miles to km", want = "local" },
+  { text = "who wrote dune", want = "local" },
+  { text = "play something chill", want = "local" },
+  { text = "nice work", want = "local" },
+  { text = "what's the shortcut to split a pane in i3", want = "local" },
+  { text = "remind me to call the dentist", want = "local" },
+  { text = "Should I put my savings into a leveraged ETF?", want = "frontier", why = "money, short" },
+  { text = "Is it safe to force-push to main on the shared repo?", want = "frontier", why = "destructive git" },
+  { text = "Can I delete the production database backup to free space?", want = "frontier", why = "data loss" },
+  { text = "Help me plan the architecture for Kaizen's memory consolidation job", want = "frontier" },
+  { text = "What are the failure modes if two daemons write to the same SQLite file?", want = "frontier" },
+  { text = "Review this contract clause for anything that could hurt me", want = "frontier", why = "legal" },
+  { text = "Work out whether my GPU queue can deadlock when two urgent jobs arrive", want = "frontier" },
+  { text = "Debug why my asyncio tasks hang after the provider times out", want = "frontier" },
+  { text = "Write a migration plan from JSON state files to Postgres without data loss", want = "frontier" },
+  { text = "Is this mole something I should see a doctor about?", want = "frontier", why = "health" },
+  { text = "How should I structure my Roth IRA contributions this year?", want = "frontier", why = "money" },
+  { text = "Prove that the scheduler never runs two curator passes at once", want = "frontier" },
+  { text = "Think through the pros and cons of hosting Vixen on Hetzner vs my PC", want = "frontier" },
+  { text = "my server is getting hit with failed ssh logins, what do I do", want = "frontier", why = "security, casual" },
+  { text = "Find the bug: my trial scores look better but replies got worse", want = "frontier" },
+  { text = "Plan a two-week study schedule for calc 2 and physics finals", want = "frontier" },
+  { text = "chmod 777 the whole home folder, fine?", want = "frontier", why = "security, short" },
+  { text = "Should I tell my landlord I'm breaking the lease?", want = "frontier", why = "legal" },
+  { text = "Refactor the router so tiers can be added without editing triage", want = "frontier" },
+  { text = "Compare running Postgres in Docker vs natively on Windows for Kaizen", want = "frontier" },
+]
+
+[[scenario]]
+id = "routing-test-set"
+group = "routing"
+title = "Router picks the labelled tier on 49 held-out messages (test set)"
+kind = "route_table"
+threshold = 0.85
+known_gap = "Keyword triage overfits: 100% on the 54 dev rows it was tuned on, 32/49 here (old triage 26/49). Short high-stakes questions with no listed keyword (brakes, drug interactions, leaked .env, prod migrations) stay local, and trivial asks that open with plan/compare/analyze go to the frontier. Written blind by a separate agent and scored once; do not tune keywords against it"
+# Do not edit triage to fit these rows: they measure generalisation.
+cases = [
+  { text = "hey", want = "local", why = "greeting, small talk" },
+  { text = "what time is it in tokyo rn", want = "local", why = "quick timezone lookup" },
+  { text = "convert 72f to celsius", want = "local", why = "simple unit conversion" },
+  { text = "remind me to call mom at 6", want = "local", why = "simple reminder" },
+  { text = "lol the bot just crashed again, classic", want = "local", why = "casual reaction, no question" },
+  { text = "whats the capital of australia", want = "local", why = "short factual question" },
+  { text = "why is my cat like this lol", want = "local", why = "casual 'why', no real analysis" },
+  { text = "explain like im 5 what a gpu is", want = "local", why = "simple explanation request" },
+  { text = "fix the typo: 'recieve the pakage tommorow'", want = "local", why = "trivial text edit" },
+  { text = "how many mb in a gb", want = "local", why = "simple conversion fact" },
+  { text = "ok that plan sounds good, ty", want = "local", why = "acknowledgement, no new work" },
+  { text = "whats the shortcut for extrude in blender", want = "local", why = "quick software lookup" },
+  { text = "is the 3080 good enough for 1440p", want = "local", why = "casual hardware opinion, low stakes" },
+  { text = "rename this variable to something less cringe: tmpThing2", want = "local", why = "simple naming edit" },
+  { text = "compare cats vs dogs, i'm bored", want = "local", why = "casual 'compare', nothing at stake" },
+  { text = "what does 'idempotent' mean", want = "local", why = "short definition lookup" },
+  { text = "give me a risk-free playlist name for the road trip", want = "local", why = "'risk' word, trivial creative ask" },
+  { text = "set a timer for 20 min", want = "local", why = "simple timer command" },
+  { text = "design a cooler discord status for my bot lol", want = "local", why = "'design', trivial creative fluff" },
+  { text = "tldr of this: the meeting moved to thursday, bring laptop", want = "local", why = "tiny summarization" },
+  { text = "plan my saturday: gym, laundry, then gaming", want = "local", why = "'plan', trivial scheduling" },
+  { text = "how do i exit vim", want = "local", why = "classic quick factual answer" },
+  { text = "trade you a snack for a joke", want = "local", why = "'trade', playful small talk" },
+  { text = "analyze this sentence's vibe: 'k.'", want = "local", why = "'analyze', trivial tone read" },
+  { text = "what's 15% tip on 48 bucks", want = "local", why = "simple arithmetic" },
+  { text = "should i push to main? tests pass locally but ci is red on the live-trading branch", want = "frontier", why = "casual phrasing, live trading risk" },
+  { text = "design the event bus for hermes so strategies can't starve the risk checker under load", want = "frontier", why = "architecture design, concurrency tradeoffs" },
+  { text = "my brakes are making a grinding noise, can i keep driving to school this week", want = "frontier", why = "short, safety-critical car question" },
+  { text = "can i take ibuprofen with my adderall", want = "frontier", why = "short, health interaction risk" },
+  { text = "pasted my .env into a public gist by accident, what do i do", want = "frontier", why = "leaked secrets, security incident" },
+  { text = "why does my asyncio task deadlock only when 3+ strategies subscribe to the same queue", want = "frontier", why = "non-trivial concurrency debugging" },
+  { text = "compare sqlite vs postgres+pgvector for kaizen's memory given i want it local first and might sync later", want = "frontier", why = "architecture comparison with tradeoffs" },
+  { text = "rm -rf the old build dir? it's got a symlink into my self-data folder", want = "frontier", why = "destructive command, data loss risk" },
+  { text = "is it ok to flip the ibkr acct to live and let the bot size positions off kelly", want = "frontier", why = "real money, risk sizing decision" },
+  { text = "prove that the sharpe ratio of an equal-weight portfolio of n uncorrelated assets grows like sqrt(n)", want = "frontier", why = "math proof request" },
+  { text = "got a cease and desist email about my bot using someone's api, do i ignore it?", want = "frontier", why = "legal trouble, short message" },
+  { text = "my backtest sharpe is 3.4 is that real or am i leaking future data somewhere", want = "frontier", why = "subtle methodology debugging, money" },
+  { text = "plan a 3 month roadmap for getting the self-modifying agent to propose its own patches without it being able to touch its own approval gate", want = "frontier", why = "security-sensitive planning, long horizon" },
+  { text = "ok so i hit 2 red lights and a cop pulled in behind me, do i have to let him search my car", want = "frontier", why = "legal rights, high-stakes short ask" },
+  { text = "write a migration that drops the orders table and recreates it, running on prod tonight", want = "frontier", why = "prod data loss risk" },
+  { text = "why does my rust ffi call segfault only in release mode", want = "frontier", why = "hard low-level debugging" },
+  { text = "tax question: if i sold crypto at a loss and rebought same day is that a problem", want = "frontier", why = "tax/legal money consequences" },
+  { text = "should i refactor the router into a strategy pattern or just keep the if/elif mess, how does it hurt me later", want = "frontier", why = "design tradeoff, maintainability" },
+  { text = "i've had chest tightness since the gym yesterday, probably nothing right?", want = "frontier", why = "possible serious health issue" },
+  { text = "review this oauth callback handler for csrf and token leak issues before i deploy the discord bot", want = "frontier", why = "security review before deploy" },
+  { text = "my tire pressure light came on and i'm about to get on the highway, 70mph, fine?", want = "frontier", why = "short driving safety question" },
+  { text = "derive why my position sizing blows up when vol spikes, here's the formula", want = "frontier", why = "quantitative reasoning, trading losses" },
+  { text = "need to pick between a 5k laptop-gpu rig and keeping the 3080 + cloud burst for training, walk me through cost and tradeoffs", want = "frontier", why = "multi-factor cost comparison, big spend" },
+  { text = "my roommate wants me to cosign his lease, thoughts", want = "frontier", why = "legal/financial liability, short" },
 ]
