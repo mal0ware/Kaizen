@@ -41,6 +41,17 @@ _PREFERENCE_PATTERNS: tuple[tuple[re.Pattern[str], bool], ...] = (
     # "(please) always X" -> "X"
     (re.compile(r"\b(?:please )?always ([^.!?\n]+)", re.IGNORECASE), False),
 )
+# A sentence can hold several preferences ("always reply in English and never
+# use emoji"). Split before a joining "and"/"but"/comma that introduces another
+# marker, so each clause yields its own action.
+_MARKER = r"(?:never|don't|don’t|dont|do not|stop|always|please)\b"
+_CLAUSE_SPLIT = re.compile(rf"(?:,\s*|\s+)(?:(?:and|but)\s+)?(?={_MARKER})|,?\s+(?:and|but)\s+(?={_MARKER})", re.IGNORECASE)
+# Negated phrases that are conversation, not preferences.
+_NOT_PREFERENCES = re.compile(
+    r"^(?:don't|never|stop) (?:know|worry|mind|care|think|remember|understand|get it|have|need|see|forget)\b"
+    r"|^stop (?!\w+ing\b)",  # "stop" must be followed by a gerund: "stop apologising"
+    re.IGNORECASE,
+)
 _NEG_SPELLINGS = re.compile(r"^(?:don’t|dont|do not)\b", re.IGNORECASE)
 
 
@@ -152,18 +163,21 @@ class Curator:
 
     def _extract_from_message(self, msg: Message) -> list[str]:
         out: list[str] = []
-        taken: list[tuple[int, int]] = []
-        for pattern, negative in _PREFERENCE_PATTERNS:
-            for match in pattern.finditer(msg.content):
-                start, end = match.span()
-                if any(start < t_end and t_start < end for t_start, t_end in taken):
-                    continue
-                phrase = match.group(1).strip(" ,.;:")
-                if negative:
-                    phrase = _normalise_negation(phrase)
-                if phrase:
-                    taken.append((start, end))
-                    out.append(phrase)
+        for clause in _CLAUSE_SPLIT.split(msg.content):
+            taken: list[tuple[int, int]] = []
+            for pattern, negative in _PREFERENCE_PATTERNS:
+                for match in pattern.finditer(clause):
+                    start, end = match.span()
+                    if any(start < t_end and t_start < end for t_start, t_end in taken):
+                        continue
+                    phrase = match.group(1).strip(" ,.;:")
+                    if negative:
+                        phrase = _normalise_negation(phrase)
+                        if _NOT_PREFERENCES.search(phrase):
+                            continue
+                    if phrase:
+                        taken.append((start, end))
+                        out.append(phrase)
         return out
 
 

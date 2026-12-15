@@ -129,3 +129,14 @@ async def test_review_counts_one_phrase_once():
     proposals = await Curator().review(session)
     assert len(proposals) == 1
     assert proposals[0].confidence == pytest.approx(0.4)
+
+
+async def test_review_splits_clauses_and_skips_conversational_negations():
+    """Review findings 2026-12-15: an 'always' clause was lost next to a
+    'never' clause, and 'I don't know' / 'bus stop' became proposals."""
+    session = Session()
+    session.add(Message(role=Role.USER, content="please always reply in English and never use emoji"))
+    for text in ("I don't know", "the bus stop is near my house", "never mind", "Don't worry about it"):
+        session.add(Message(role=Role.USER, content=text))
+    actions = {p.payload.action for p in await Curator().review(session)}
+    assert actions == {"reply in English", "never use emoji"}

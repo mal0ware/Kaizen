@@ -52,3 +52,29 @@ def test_triage_stakes_beat_shortness_and_casual_beats_hints():
     assert _tier("i compared two cereals today") is Difficulty.EASY
     assert _tier("Compare pgvector and sqlite-vec") is Difficulty.HARD
     assert _tier("what are the trade-offs here") is Difficulty.HARD
+
+
+def test_triage_review_cases_2026_12_15():
+    """Ordinary messages with common words stay off the paid tier; casual
+    markers no longer override hard wording or length."""
+    from kaizen.orchestration.router import Difficulty
+
+    for text in ("remind me to buy milk", "call Sue tomorrow", "she shares memes with me",
+                 "css margin on the header is off", "how do i ssh into my raspberry pi",
+                 "Doctor Who is on tonight", "what's a good password manager",
+                 "the mole in chemistry is weird", "any stocks of oat milk left?",
+                 "my dosage of vitamin d", "drop me off at the drive-in"):
+        assert _tier(text) is Difficulty.EASY, text
+    assert _tier("Debug why my asyncio deadlock hangs 😭") is Difficulty.HARD
+    assert _tier("Analyze the trade-offs 🙏") is Difficulty.HARD
+    assert _tier("x" * 700 + " lol") is Difficulty.HARD
+    assert _tier("\"Compare postgres and sqlite\"") is Difficulty.HARD
+    assert _tier("can I delete the production database backup") is Difficulty.HARD
+
+
+def test_triage_is_linear_on_a_huge_paste():
+    import time
+
+    start = time.perf_counter()
+    _tier("drop " * 20000)
+    assert time.perf_counter() - start < 1.0

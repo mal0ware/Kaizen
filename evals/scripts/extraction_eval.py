@@ -73,7 +73,8 @@ def parse_lenient(text: str) -> list[Fact]:
 
 
 def caught(needles: list[str], facts: list[Fact]) -> bool:
-    hay = " ".join(f"{f.attribute} {f.value}" for f in facts).lower()
+    # One fact per line: a multi-word needle must match inside a single fact.
+    hay = "\n".join(f"{f.attribute} {f.value}" for f in facts).lower()
     return any(re.search(rf"(?<![a-z0-9]){re.escape(n.lower())}(?![a-z0-9])", hay) for n in needles)
 
 
@@ -148,11 +149,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cases")
     ap.add_argument("--model", default="qwen2.5:7b-instruct")
-    ap.add_argument("--prompts", default=",".join(PROMPTS))
+    ap.add_argument("--prompts", default=",".join(PROMPTS),
+                    help=f"comma-separated, from: {', '.join(PROMPTS)}")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--include-unreviewed", action="store_true")
     ap.add_argument("--json")
     args = ap.parse_args()
+    unknown = set(args.prompts.split(",")) - set(PROMPTS)
+    if unknown:
+        ap.error(f"unknown prompt(s): {', '.join(sorted(unknown))}")
 
     from kaizen.providers.local import LocalProvider
 

@@ -19,31 +19,41 @@ class Difficulty(int, Enum):
     HARD = 2
 
 
-# Keyword triage, in three steps (checked in this order):
-#   1. High stakes -> HARD even when short: money, destructive commands, security,
-#      health, legal. A wrong cheap answer here can cost real money or data.
-#   2. Casual markers ("lol", "haha", a lone emoji reaction) -> EASY, so a joke
-#      that happens to contain "why" or "risk" stays on the free local model.
-#   3. Hard-task wording -> HARD: an imperative verb opening the message
+# Keyword triage, checked in this order:
+#   1. High stakes -> HARD even when short: real money, destructive commands,
+#      security incidents, health, legal. A wrong cheap answer here can cost
+#      money or data. Each pattern needs a specific phrase, not a bare common
+#      word ("buy milk", "css margin", "Doctor Who" stay out).
+#   2. Hard-task wording -> HARD: an imperative verb opening the message
 #      ("Compare ...", "Plan ...") or a fixed phrase anywhere ("pros and cons",
-#      "failure modes"). Whole words only: "traded" is not "trade-off" and
-#      "i compared two cereals" is not a request to compare.
-# Then length: very long -> HARD, long -> MODERATE, else EASY.
+#      "failure modes"). Whole words only: "traded" is not "trade-off".
+#   3. Very long (> 600 chars) -> HARD.
+#   4. Casual markers ("lol", "haha", an emoji) on a short message -> EASY, so a
+#      joke that contains "why" or "risk" stays on the free local model.
+#   5. Long (> 120 chars) -> MODERATE, else EASY.
 # Measured on the labelled routing rows in kaizen/evals/scenarios/2-routing.toml.
 _STAKES = re.compile(
     r"\b(?:"
     # money
-    r"sell|buy|shares?|stocks?|invest(?:ing|ment)?|savings|etf|ira|401k|roth|loan|mortgage|"
-    r"taxes|tax return|leveraged?|margin|options? trade|crypto|"
-    # destructive or security-sensitive commands
-    r"rm -rf|force-push|force push|git push -f|drop table|chmod 777|sudo rm|format (?:the |my )?(?:drive|disk)|"
-    r"ssh|password|passwords|hacked|breach|leaked|malware|phishing|api key|"
-    # health and legal
-    r"doctor|symptoms?|medication|dosage|dose|diagnos\w*|mole|chest pain|"
-    r"contract|lease|landlord|lawsuit|sue|lawyer|legal"
+    r"(?:sell|buy|short)\W+(?:\w+\W+){0,4}?(?:shares?|stocks?|crypto|bitcoin|calls|puts|options|etfs?)|"
+    r"invest(?:ing|ment)?|savings|etfs?|ira|401k|roth|mortgage|loans?|taxe?s|tax return|"
+    r"leveraged?|margin call|real money|"
+    # destructive or security-sensitive commands and incidents
+    r"rm -rf|force-push|force push|push -f|drop table|chmod 777|sudo rm|"
+    r"hacked|breach|leaked|malware|phishing|api key|private key|"
+    r"compromised|failed (?:ssh )?logins?|brute[- ]force|"
+    # health
+    r"symptoms?|medication|side effects?|overdose|diagnos\w*|chest pain|"
+    r"see a doctor|should i see a|"
+    # legal
+    r"contract|lease|lawsuit|suing|sue me|lawyer|legal (?:advice|trouble)"
     r")\b"
 )
-_DESTRUCTIVE = re.compile(r"\b(?:delete|drop|wipe|erase|overwrite|reset)\b.*\b(?:production|prod|database|backup|backups|repo|disk|drive|everything)\b")
+# Bounded gap between the verb and its object, so a huge paste stays linear.
+_DESTRUCTIVE = re.compile(
+    r"\b(?:delete|drop|drops|wipe|erase|overwrite|truncate)\W+(?:\w+\W+){0,6}?"
+    r"(?:production|prod|database|db|backups?|repo|disk|everything|table)\b"
+)
 _CASUAL = re.compile(r"\b(?:lol|lmao|lmfao|haha\w*|bruh|ngl)\b|[\U0001F600-\U0001F64F\U0001F923\U0001F480]")
 _HARD_OPENERS = (
     "analyze", "analyse", "compare", "design", "evaluate", "prove", "debug",
@@ -52,7 +62,7 @@ _HARD_OPENERS = (
 _HARD_PHRASES = re.compile(
     r"\b(?:trade-?offs?|pros and cons|failure modes?|root cause|architecture|migration plan|"
     r"help me (?:plan|design|decide|debug)|think through|work out whether|figure out why|"
-    r"find the bug|deadlock|race condition|threat model|step by step proof)\b"
+    r"find the bug|deadlock|race condition|threat model)\b"
 )
 
 
@@ -60,13 +70,13 @@ def triage(message: Message) -> Difficulty:
     text = message.content.lower().strip()
     if _STAKES.search(text) or _DESTRUCTIVE.search(text):
         return Difficulty.HARD
-    if _CASUAL.search(text):
-        return Difficulty.EASY
-    first = re.match(r"[a-z]+", text)
-    if (first and first.group(0) in _HARD_OPENERS) or _HARD_PHRASES.search(text):
+    first = re.match(r"\W*([a-z]+)", text)
+    if (first and first.group(1) in _HARD_OPENERS) or _HARD_PHRASES.search(text):
         return Difficulty.HARD
     if len(text) > 600:
         return Difficulty.HARD
+    if len(text) <= 120 and _CASUAL.search(text):
+        return Difficulty.EASY
     if len(text) > 120:
         return Difficulty.MODERATE
     return Difficulty.EASY

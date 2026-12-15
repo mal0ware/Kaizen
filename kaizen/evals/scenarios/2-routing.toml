@@ -106,7 +106,7 @@ group = "routing"
 title = "Router picks the labelled tier on 49 held-out messages (test set)"
 kind = "route_table"
 threshold = 0.85
-known_gap = "Keyword triage overfits: 100% on the 54 dev rows it was tuned on, 32/49 here (old triage 26/49). Short high-stakes questions with no listed keyword (brakes, drug interactions, leaked .env, prod migrations) stay local, and trivial asks that open with plan/compare/analyze go to the frontier. Written blind by a separate agent and scored once; do not tune keywords against it"
+known_gap = "Keyword triage overfits: 100% on the 54 dev rows it was tuned on, 31/49 here (old triage 26/49). Keywords seen only in these rows were kept out of the rules on purpose. Short high-stakes questions with no listed keyword (brakes, drug interactions, leaked .env, prod migrations) stay local, and trivial asks that open with plan/compare/analyze go to the frontier. Written blind by a separate agent and scored once; do not tune keywords against it"
 # Do not edit triage to fit these rows: they measure generalisation.
 cases = [
   { text = "hey", want = "local", why = "greeting, small talk" },

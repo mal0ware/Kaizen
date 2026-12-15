@@ -51,3 +51,13 @@ async def test_file_is_not_left_locked(tmp_path):
     await store.add_fact(Fact("user", "a", "b"))
     await store.search("a")
     path.unlink()  # fails on Windows if a connection is still open
+
+
+async def test_long_query_does_not_crash_and_unicode_case_folds(tmp_path):
+    """Review findings 2026-12-15: 999+ words overflowed SQLite's expression
+    depth; lower() folded ASCII only."""
+    store = SQLiteMemoryStore(tmp_path / "m.sqlite")
+    await store.add_fact(Fact("user", "school", "ÉCOLE Polytechnique"))
+    words = " ".join(f"word{i}" for i in range(3000))
+    assert await store.search(words + " école") != []
+    assert (await store.search("école"))[0].value == "ÉCOLE Polytechnique"

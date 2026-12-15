@@ -62,4 +62,7 @@ def test_synthetic_set_is_well_formed():
 def test_page_embeds_data_without_closing_the_script():
     html = page.build([{"id": 1, "date": "d", "text": "</script><b>x", "facts": [], "verdict": ""}])
     assert html.count("</script>") == 1
+    html2 = page.build([{"id": 1, "text": "<!--<script>", "facts": [], "verdict": ""}])
+    script = html2.split("<script>", 1)[1].rsplit("</script>", 1)[0]
+    assert "<" not in script.split("const ORIGINAL = ", 1)[1].split(";", 1)[0]
     assert "fetch(" not in html and "XMLHttpRequest" not in html

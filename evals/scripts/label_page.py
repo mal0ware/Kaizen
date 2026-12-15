@@ -5,14 +5,15 @@
 Each case is {"id", "date", "text", "facts": [{"fact", "needles"}], "verdict"}.
 The page shows every message with the pre-filled guesses. The labeller marks
 each one right or wrong, fixes facts or keywords where needed, and presses
-"Download labels.json". The page keeps progress in the browser's local storage
-and never sends anything anywhere: it has no network code.
+"Download labels.json". The page keeps the labeller's edits (not the message text) in the browser's
+local storage and never sends anything anywhere: it has no network code.
 
 The data is embedded in the page, so keep the HTML wherever the data may live
 (for private messages, a git-ignored folder).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -42,9 +43,18 @@ Progress saves in this browser. When done, press <b>Download labels.json</b> and
 <div id="cards"></div>
 <script>
 const ORIGINAL = __DATA__;
-const KEY = "kaizen-labels-v1";
-let cases = JSON.parse(localStorage.getItem(KEY) || "null") || JSON.parse(JSON.stringify(ORIGINAL));
-const save = () => { localStorage.setItem(KEY, JSON.stringify(cases)); count(); };
+// Keyed by a hash of the data, so a page built from new guesses starts fresh.
+// Only edits are stored (verdict and facts per case id), never message text:
+// browsers can share one storage area across all file:// pages.
+const KEY = "kaizen-labels-" + "__HASH__";
+const fresh = () => JSON.parse(JSON.stringify(ORIGINAL));
+let cases = fresh();
+const edits = JSON.parse(localStorage.getItem(KEY) || "{}");
+cases.forEach(c => { const e = edits[c.id]; if (e) { c.verdict = e.verdict; c.facts = e.facts; } });
+const save = () => {
+  const out = {};
+  cases.forEach(c => { if (c.verdict) out[c.id] = {verdict: c.verdict, facts: c.facts}; });
+  localStorage.setItem(KEY, JSON.stringify(out)); count(); };
 function count(){ const done = cases.filter(c => c.verdict).length;
   document.getElementById("count").textContent = done + " of " + cases.length + " reviewed"; }
 function el(tag, attrs, ...kids){ const e = document.createElement(tag);
@@ -54,7 +64,7 @@ function render(){
   const root = document.getElementById("cards"); root.textContent = "";
   cases.forEach((c, i) => {
     const card = el("div", {class: "card " + (c.verdict||"")});
-    card.append(el("div",{class:"date"}, c.date + "  #" + (i+1)), el("div",{class:"msg"}, c.text));
+    card.append(el("div",{class:"date"}, (c.date || "") + "  #" + (i+1)), el("div",{class:"msg"}, c.text));
     if (!c.facts.length) card.append(el("div",{class:"none"},"No lasting fact."));
     c.facts.forEach((f, j) => {
       const fi = el("input",{class:"f",value:f.fact}); const ni = el("input",{class:"n",value:f.needles.join(", ")});
@@ -73,16 +83,18 @@ function mark(c, v, card){ c.verdict = v; card.className = "card " + v; save(); 
 document.getElementById("dl").onclick = () => {
   const blob = new Blob([JSON.stringify(cases, null, 1)], {type: "application/json"});
   const a = el("a",{href: URL.createObjectURL(blob), download: "labels.json"}); a.click(); };
-document.getElementById("reset").onclick = () => { if (confirm("Throw away your edits?")) { cases = JSON.parse(JSON.stringify(ORIGINAL)); save(); render(); } };
+document.getElementById("reset").onclick = () => { if (confirm("Throw away your edits?")) { cases = fresh(); save(); render(); } };
 render();
 </script></body></html>
 """
 
 
 def build(cases: list[dict]) -> str:
-    # </script> inside a message must not end the script block.
-    data = json.dumps(cases, ensure_ascii=False).replace("</", "<\\/")
-    return PAGE.replace("__DATA__", data)
+    # No "<" at all inside the script block, so no message text ("</script>",
+    # "<!--<script") can end it or change how the HTML parser reads it.
+    data = json.dumps(cases, ensure_ascii=False).replace("<", "\\u003c")
+    digest = hashlib.sha256(data.encode("utf-8")).hexdigest()[:16]
+    return PAGE.replace("__HASH__", digest).replace("__DATA__", data)
 
 
 def main(src: str, dst: str) -> None:

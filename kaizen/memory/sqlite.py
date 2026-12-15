@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS facts (
 """
 
 
+_MAX_TERMS = 64
+
+
 class SQLiteMemoryStore:
     name = "sqlite"
 
@@ -52,6 +55,10 @@ class SQLiteMemoryStore:
         worker threads asyncio.to_thread uses), committed and then closed so
         no handle keeps the file locked on Windows."""
         db = sqlite3.connect(self.path, timeout=10)
+        # SQLite's lower() folds ASCII only; use Python's so "École" matches "école"
+        # the same way it does in the in-memory store.
+        db.create_function("pylower", 1, lambda v: v.lower() if isinstance(v, str) else v,
+                           deterministic=True)
         try:
             with db:
                 yield db
@@ -91,21 +98,26 @@ class SQLiteMemoryStore:
     # ------------------------------------------------------------------- reads
 
     def _search(self, query: str, k: int) -> list[Fact]:
-        terms = [t for t in query.lower().split() if t]
+        terms = list(dict.fromkeys(t for t in query.lower().split() if t))
         if not terms:
             return []
-        hay = "lower(subject || ' ' || attribute || ' ' || value)"
-        where = " OR ".join(f"instr({hay}, ?) > 0" for _ in terms)
+        cols = "SELECT id, subject, attribute, value, confidence, source, first_seen, last_seen FROM facts"
         with self._connect() as db:
-            rows = db.execute(
-                f"SELECT id, subject, attribute, value, confidence, source, first_seen, last_seen "
-                f"FROM facts WHERE {where}",
-                terms,
-            ).fetchall()
+            if len(terms) <= _MAX_TERMS:
+                # One SQL clause per term narrows the rows read from disk.
+                hay = "pylower(subject || ' ' || attribute || ' ' || value)"
+                where = " OR ".join(f"instr({hay}, ?) > 0" for _ in terms)
+                rows = db.execute(f"{cols} WHERE {where}", terms).fetchall()
+            else:
+                # SQLite refuses an expression tree deeper than 1000, so a long
+                # pasted message would crash the turn: score every row instead.
+                rows = db.execute(cols).fetchall()
         scored: list[tuple[int, datetime, int, Fact]] = []
         for row_id, subject, attribute, value, confidence, source, first, last in rows:
             haystack = f"{subject} {attribute} {value}".lower()
             score = sum(1 for term in terms if term in haystack)
+            if not score:
+                continue
             fact = Fact(subject=subject, attribute=attribute, value=value, confidence=confidence,
                         source=source, first_seen=datetime.fromisoformat(first),
                         last_seen=datetime.fromisoformat(last))

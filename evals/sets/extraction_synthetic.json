@@ -11,7 +11,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p2",
@@ -25,7 +26,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p3",
@@ -39,7 +41,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p4",
@@ -54,7 +57,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p5",
@@ -68,7 +72,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p6",
@@ -82,7 +87,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p7",
@@ -96,7 +102,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p8",
@@ -111,7 +118,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p9",
@@ -125,7 +133,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p10",
@@ -137,11 +146,12 @@
     "needles": [
      "night owl",
      "night",
-     "3"
+     "late"
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p11",
@@ -155,7 +165,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p12",
@@ -169,7 +180,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p13",
@@ -183,7 +195,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p14",
@@ -197,7 +210,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p15",
@@ -211,7 +225,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p16",
@@ -226,7 +241,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p17",
@@ -240,7 +256,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p18",
@@ -261,7 +278,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p19",
@@ -275,7 +293,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p20",
@@ -289,7 +308,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p21",
@@ -303,7 +323,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p22",
@@ -317,7 +338,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p23",
@@ -332,7 +354,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p24",
@@ -342,13 +365,15 @@
    {
     "fact": "runs every morning",
     "needles": [
-     "run",
+     "running",
      "runs",
-     "running"
+     "jog",
+     "jogging"
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p25",
@@ -363,7 +388,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p26",
@@ -377,7 +403,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p27",
@@ -391,7 +418,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p28",
@@ -406,7 +434,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p29",
@@ -421,7 +450,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p30",
@@ -435,7 +465,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p31",
@@ -449,7 +480,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p32",
@@ -464,7 +496,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p33",
@@ -484,7 +517,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p34",
@@ -498,7 +532,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p35",
@@ -512,7 +547,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p36",
@@ -533,7 +569,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p37",
@@ -547,7 +584,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p38",
@@ -562,7 +600,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p39",
@@ -577,7 +616,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p40",
@@ -591,7 +631,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p41",
@@ -607,7 +648,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p42",
@@ -623,7 +665,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p43",
@@ -638,7 +681,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p44",
@@ -652,7 +696,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p45",
@@ -666,7 +711,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p46",
@@ -680,7 +726,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p47",
@@ -690,11 +737,15 @@
    {
     "fact": "ask before big changes",
     "needles": [
-     "ask"
+     "ask first",
+     "ask before",
+     "confirm",
+     "permission"
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p48",
@@ -708,7 +759,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p49",
@@ -722,7 +774,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p50",
@@ -736,7 +789,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p51",
@@ -752,7 +806,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p52",
@@ -766,7 +821,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p53",
@@ -782,7 +838,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p54",
@@ -796,7 +853,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p55",
@@ -810,7 +868,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p56",
@@ -824,7 +883,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p57",
@@ -841,7 +901,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p58",
@@ -855,7 +916,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p59",
@@ -869,7 +931,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p60",
@@ -885,7 +948,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p61",
@@ -899,7 +963,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p62",
@@ -914,7 +979,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p63",
@@ -926,12 +992,12 @@
     "needles": [
      "bullet",
      "bullets",
-     "five",
-     "5"
+     "five"
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p64",
@@ -947,7 +1013,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p65",
@@ -961,7 +1028,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p66",
@@ -975,7 +1043,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p67",
@@ -989,7 +1058,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p68",
@@ -1003,7 +1073,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p69",
@@ -1017,7 +1088,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p70",
@@ -1033,12 +1105,12 @@
    {
     "fact": "has a Raspberry Pi",
     "needles": [
-     "raspberry",
-     "pi"
+     "raspberry"
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p71",
@@ -1052,7 +1124,8 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "p72",
@@ -1066,174 +1139,199 @@
     ]
    }
   ],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n1",
   "text": "lol that's wild",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n2",
   "text": "what time is it in tokyo right now",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n3",
   "text": "can you summarise this article for me",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n4",
   "text": "ok thanks",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n5",
   "text": "that movie was kinda mid tbh",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n6",
   "text": "brb grabbing food",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n7",
   "text": "how do i reverse a list in python",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n8",
   "text": "it's raining again",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n9",
   "text": "i have a meeting in 10 minutes",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n10",
   "text": "gonna take a nap",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n11",
   "text": "did the update break anything",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n12",
   "text": "haha yeah",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n13",
   "text": "what's the capital of australia",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n14",
   "text": "i'm tired today",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n15",
   "text": "can you make that shorter",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n16",
   "text": "running late, traffic is awful",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n17",
   "text": "nice, that worked",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n18",
   "text": "is it worth upgrading to the new version",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n19",
   "text": "explain recursion like i'm five",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n20",
   "text": "i'll check later",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n21",
   "text": "who won the game last night",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n22",
   "text": "my bad, typo",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n23",
   "text": "sounds good",
   "split": "dev",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  },
  {
   "id": "n24",
   "text": "i'm hungry",
   "split": "test",
   "facts": [],
-  "verdict": "right"
+  "verdict": "right",
+  "date": "synthetic"
  }
 ]
