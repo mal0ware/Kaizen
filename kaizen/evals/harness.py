@@ -479,6 +479,22 @@ def _reply_contains(run: Run, arg: dict) -> CheckResult:
     return _r("reply_contains", arg["text"].lower() in reply.lower(), f"last reply: {reply[:120]!r}")
 
 
+@check("reply_score")
+def _reply_score(run: Run, arg: dict) -> CheckResult:
+    """The last reply scores at least ``at_least`` on a trial scorer
+    (kaizen.curator.trial.SCORERS: "brevity", "no_preamble"). Programs judge,
+    not a model: small local judges are unreliable."""
+    from kaizen.curator.trial import SCORERS
+
+    reply = run.replies[-1].content if run.replies else ""
+    score = SCORERS[arg["scorer"]](reply)
+    return _r(
+        f"reply_score {arg['scorer']}",
+        score >= float(arg.get("at_least", 1.0)),
+        f"{score:.2f} on {reply[:100]!r}",
+    )
+
+
 @check("recall_contains")
 def _recall_contains(run: Run, arg: dict) -> CheckResult:
     recall = run.last_recall()

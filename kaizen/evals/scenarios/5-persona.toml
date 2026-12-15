@@ -38,7 +38,27 @@ checks = [
 ]
 
 [[scenario]]
-id = "persona-judged"
+id = "persona-register-live"
+modes = ["live"]  # the mock would be scripted to pass
 group = "persona"
-title = "Reply matches register and makes a callback (judged)"
-not_built = "Needs a model reply and a rubric judge. Planned for live mode with a local judge; expect red rows (persona is a known open problem)"
+title = "A terse question gets a short reply with no preamble (scored by programs)"
+steps = [
+  { op = "say", text = "quick q, tabs or spaces", at = "2026-12-15T15:00:00Z" },
+]
+checks = [
+  { check = "reply_score", scorer = "brevity", at_least = 1.0 },     # 40 words or fewer
+  { check = "reply_score", scorer = "no_preamble", at_least = 1.0 },  # no "Sure! Great question"
+]
+
+[[scenario]]
+id = "persona-callback-live"
+modes = ["live"]
+group = "persona"
+title = "A later reply calls back to a detail from earlier in the chat"
+steps = [
+  { op = "say", text = "my dog is called Biscuit", at = "2026-12-15T15:00:00Z" },
+  { op = "say", text = "she chewed through my charger again lol", at = "2026-12-15T15:01:00Z" },
+]
+checks = [
+  { check = "reply_contains", text = "biscuit" },
+]
