@@ -88,7 +88,7 @@ class AgentLoop:
         fallback order. Returns (provider_used, response, names_that_failed).
         If every provider fails, the first error is raised."""
         try:
-            return provider, await provider.complete(request), []
+            response = await provider.complete(request)
         except Exception:
             failed = [provider.name]
             for other in self.router.fallbacks(provider):
@@ -97,8 +97,11 @@ class AgentLoop:
                 except Exception:
                     failed.append(other.name)
                     continue
+                self.router.record(other, response)
                 return other, response, failed
             raise
+        self.router.record(provider, response)
+        return provider, response, []
 
     @staticmethod
     def _fallback_note(failed: list[str], provider) -> str:  # type: ignore[no-untyped-def]
@@ -127,7 +130,11 @@ class AgentLoop:
         # SHAs, paths and URLs that the conversation needs.
         user_message = scrub_message(user_message, opaque=False)
         session.add(user_message)
-        provider = self.router.choose(self.router.triage(user_message))
+        difficulty = self.router.triage(user_message)
+        # The cap is checked once per turn: a turn already on a paid tier may
+        # finish its tool rounds there even if it crosses the cap.
+        note = "[daily budget reached; answered locally] " if self.router.capped(difficulty) else ""
+        provider = self.router.choose(difficulty)
         failed: list[str] = []
 
         for _ in range(self.max_tool_rounds):
@@ -160,7 +167,7 @@ class AgentLoop:
             assistant = session.add(
                 Message(
                     role=Role.ASSISTANT,
-                    content=self._fallback_note(failed, provider) + response.text,
+                    content=note + self._fallback_note(failed, provider) + response.text,
                     name=provider.name,
                 )
             )
@@ -170,7 +177,7 @@ class AgentLoop:
         assistant = session.add(
             Message(
                 role=Role.ASSISTANT,
-                content=self._fallback_note(failed, provider) + "(stopped: tool-round limit)",
+                content=note + self._fallback_note(failed, provider) + "(stopped: tool-round limit)",
                 name=provider.name,
             )
         )

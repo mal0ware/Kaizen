@@ -47,7 +47,7 @@ BASELINE = {
     "learning-holds-regression": "PASS",
     "learning-not-retried": "PASS",
     "learning-keeps-negation": "PASS",
-    "budget-cap": "NOT BUILT",
+    "budget-cap": "PASS",
 }
 
 

@@ -10,7 +10,8 @@ import re
 from enum import Enum
 
 from kaizen.core.models import Message
-from kaizen.providers.base import Provider, Tier
+from kaizen.orchestration.spend import PAID_TIERS, SpendTracker
+from kaizen.providers.base import CompletionResponse, Provider, Tier
 
 
 class Difficulty(int, Enum):
@@ -119,11 +120,33 @@ def classify(message: Message) -> tuple[Difficulty, str]:
 
 
 class Router:
-    def __init__(self, providers: dict[Tier, Provider], use_classifier: bool = False):
+    def __init__(
+        self,
+        providers: dict[Tier, Provider],
+        use_classifier: bool = False,
+        spend: SpendTracker | None = None,
+    ):
         if not providers:
             raise ValueError("Router needs at least one provider")
         self.providers = providers
         self.use_classifier = use_classifier
+        self.spend = spend
+
+    def _blocked(self, tier: Tier) -> bool:
+        """Paid tiers are blocked once today's spend reaches the cap, as long
+        as a free tier exists to answer instead."""
+        if self.spend is None or tier not in PAID_TIERS or not self.spend.over_cap():
+            return False
+        return any(t not in PAID_TIERS for t in self.providers)
+
+    def capped(self, difficulty: Difficulty) -> bool:
+        """True if the budget cap moves this difficulty off its paid tier."""
+        target = _DIFFICULTY_TO_TIER[difficulty]
+        return target in self.providers and self._blocked(target)
+
+    def record(self, provider: Provider, response: CompletionResponse) -> None:
+        if self.spend is not None:
+            self.spend.record(provider.tier, response)
 
     def triage(self, message: Message) -> Difficulty:
         """Classifier when enabled and available, else the keyword rules."""
@@ -135,7 +158,7 @@ class Router:
         target = _DIFFICULTY_TO_TIER[difficulty]
         # prefer the target tier, then fall back across whatever is available
         for tier in [target, *(t for t in Tier if t != target)]:
-            if tier in self.providers:
+            if tier in self.providers and not self._blocked(tier):
                 return self.providers[tier]
         raise RuntimeError("No providers configured")  # unreachable given __init__ guard
 
@@ -145,6 +168,7 @@ class Router:
         out: list[Provider] = []
         for tier in Tier:
             provider = self.providers.get(tier)
-            if provider is not None and provider is not failed and provider not in out:
+            if (provider is not None and provider is not failed and provider not in out
+                    and not self._blocked(tier)):
                 out.append(provider)
         return out

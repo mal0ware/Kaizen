@@ -12,8 +12,12 @@ imports their deps. Nothing here is invoked until a request is routed.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from kaizen.config import Settings
 from kaizen.orchestration.router import Router
+from kaizen.orchestration.spend import SpendTracker
+from kaizen.persona.tone import resolve_timezone
 from kaizen.providers.base import Provider, Tier
 
 
@@ -43,4 +47,13 @@ def build_router(settings: Settings, fallback: Provider) -> Router:
 
         providers[Tier.FRONTIER] = ClaudeCodeProvider(Tier.FRONTIER)
 
-    return Router(providers, use_classifier=settings.router_classifier)
+    spend = SpendTracker(
+        settings.daily_budget_usd,
+        {
+            Tier.CHEAP: (settings.cheap_price_in, settings.cheap_price_out),
+            Tier.FRONTIER: (settings.frontier_price_in, settings.frontier_price_out),
+        },
+        Path(settings.state_dir).expanduser() / "spend.json" if settings.state_dir else None,
+        resolve_timezone(settings.timezone),
+    )
+    return Router(providers, use_classifier=settings.router_classifier, spend=spend)

@@ -70,6 +70,17 @@ class Settings(BaseSettings):
     # local time (in Docker that is UTC unless TZ or this is set).
     timezone: str = ""
 
+    # Daily cap on estimated paid-model spend (USD), counted per local day and
+    # saved in state_dir/spend.json. Empty = no cap. Once reached, the router
+    # answers with the free local tier and says so. Prices are USD per million
+    # tokens (input, output) used for the estimate: rough defaults, set them
+    # to your provider's current prices.
+    daily_budget_usd: float | None = None
+    cheap_price_in: float = 1.0
+    cheap_price_out: float = 5.0
+    frontier_price_in: float = 5.0
+    frontier_price_out: float = 25.0
+
     # Behavior
     system_prompt: str = "You are Kaizen, a personal, always-improving assistant."
     talkativeness: float = 0.5

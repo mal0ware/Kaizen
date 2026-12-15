@@ -79,6 +79,13 @@ class EvalProvider:
         self.config = config or {}
 
     async def complete(self, request: CompletionRequest) -> CompletionResponse:
+        response = await self._respond(request)
+        # ``tokens`` makes each call report usage, so spend can be counted.
+        tokens = int(self.config.get("tokens", 0))
+        response.input_tokens = response.output_tokens = tokens
+        return response
+
+    async def _respond(self, request: CompletionRequest) -> CompletionResponse:
         if self.config.get("fail"):
             raise RuntimeError(f"{self.name}: simulated provider outage")
         system = next((m.content for m in request.messages if m.role is Role.SYSTEM), "")
@@ -298,7 +305,7 @@ class Run:
         )
         bundle = build_agent(settings)
         providers = self._providers()
-        router = Router(providers)
+        router = Router(providers, spend=bundle.loop.router.spend)
         original_choose = router.choose
 
         def choose(difficulty):  # type: ignore[no-untyped-def]

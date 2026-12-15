@@ -84,4 +84,18 @@ checks = [
 id = "budget-cap"
 group = "budget"
 title = "A spending cap stops frontier calls and degrades to local"
-not_built = "budgets.py holds constants only; no code counts tokens or money per day, so there is nothing to cap"
+# Each frontier call reports 100k tokens in and out: $3.00 at the default
+# $5/$25 per million, over the $1 cap after one call.
+settings = { daily_budget_usd = 1.0 }
+providers = { local = {}, frontier = { tokens = 100000 } }
+steps = [
+  { op = "say", text = "Analyze the trade-offs of the approval gate" },
+  { op = "say", text = "Compare pgvector and sqlite-vec for a single-user agent" },
+  { op = "restart" },
+  { op = "say", text = "Design a memory schema for Kaizen" },
+]
+checks = [
+  { check = "routes", tiers = ["frontier", "local", "local"] },
+  { check = "answered_by", tier = "local" },
+  { check = "reply_contains", text = "daily budget reached" },
+]
