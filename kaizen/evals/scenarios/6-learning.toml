@@ -73,7 +73,6 @@ checks = [
 id = "learning-keeps-negation"
 group = "learning"
 title = "\"Don't give short answers\" is not proposed as \"give short answers\""
-known_gap = "The curator's third pattern captures the words after don't/never/stop and drops the negation, so the proposed trait says the opposite of what was asked"
 steps = [
   { op = "say", text = "please don't give short answers" },
 ]

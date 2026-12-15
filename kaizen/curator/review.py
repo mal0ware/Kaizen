@@ -25,14 +25,30 @@ from kaizen.skills.base import Skill
 # Patterns that signal a stated preference / correction worth capturing.
 # Kept narrow on purpose — false positives become low-confidence pending
 # proposals that the operator can drop in one click.
-_PREFERENCE_PATTERNS = (
-    re.compile(
-        r"\bI (?:always|usually|prefer(?: to)?|like to) ([^.!?\n]+)",
-        re.IGNORECASE,
-    ),
-    re.compile(r"\bI (?:never|don't|do not) (?:want|like) ([^.!?\n]+)", re.IGNORECASE),
-    re.compile(r"\b(?:please )?(?:always|never|don't|stop) ([^.!?\n]+)", re.IGNORECASE),
+#
+# A negative pattern keeps its negation in the captured action ("don't give
+# short answers", not "give short answers"): dropping it would propose the
+# opposite of what was asked. Patterns are tried in order and a later match that
+# overlaps an earlier one is skipped, so one phrase yields one action.
+_NEG = r"(?:never|don't|don’t|dont|do not|stop)"
+_PREFERENCE_PATTERNS: tuple[tuple[re.Pattern[str], bool], ...] = (
+    # "I don't want/like X" -> "don't want X"
+    (re.compile(rf"\bI ({_NEG} (?:want|like) [^.!?\n]+)", re.IGNORECASE), True),
+    # "I always/usually/prefer to X" -> "X"
+    (re.compile(r"\bI (?:always|usually|prefer(?: to)?|like to) ([^.!?\n]+)", re.IGNORECASE), False),
+    # "(please) don't/never/stop X" -> "don't X"
+    (re.compile(rf"\b(?:please )?({_NEG} [^.!?\n]+)", re.IGNORECASE), True),
+    # "(please) always X" -> "X"
+    (re.compile(r"\b(?:please )?always ([^.!?\n]+)", re.IGNORECASE), False),
 )
+_NEG_SPELLINGS = re.compile(r"^(?:don’t|dont|do not)\b", re.IGNORECASE)
+
+
+def _normalise_negation(phrase: str) -> str:
+    """One spelling for the negation, so "dont"/"do not" match "don't"."""
+    phrase = _NEG_SPELLINGS.sub("don't", phrase)
+    head, _, rest = phrase.partition(" ")
+    return f"{head.lower()} {rest}" if rest else phrase
 
 _STOPWORDS = frozenset(
     {
@@ -136,10 +152,17 @@ class Curator:
 
     def _extract_from_message(self, msg: Message) -> list[str]:
         out: list[str] = []
-        for pattern in _PREFERENCE_PATTERNS:
-            for match in pattern.findall(msg.content):
-                phrase = match.strip(" ,.;:")
+        taken: list[tuple[int, int]] = []
+        for pattern, negative in _PREFERENCE_PATTERNS:
+            for match in pattern.finditer(msg.content):
+                start, end = match.span()
+                if any(start < t_end and t_start < end for t_start, t_end in taken):
+                    continue
+                phrase = match.group(1).strip(" ,.;:")
+                if negative:
+                    phrase = _normalise_negation(phrase)
                 if phrase:
+                    taken.append((start, end))
                     out.append(phrase)
         return out
 

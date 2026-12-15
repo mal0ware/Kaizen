@@ -110,3 +110,22 @@ async def test_nothing_becomes_active_without_approve():
         assert p.status is ProposalStatus.PENDING
         if isinstance(p.payload, Instinct):
             assert p.payload.status is InstinctStatus.PENDING
+
+
+async def test_review_keeps_negation_in_action():
+    """'Don't give short answers' must not become 'give short answers'
+    (eval row learning-keeps-negation, fixed 2026-12-15)."""
+    session = Session()
+    session.add(Message(role=Role.USER, content="please don't give short answers"))
+    session.add(Message(role=Role.USER, content="I do not want emojis. Dont add disclaimers"))
+    actions = {p.payload.action for p in await Curator().review(session)}
+    assert actions == {"don't give short answers", "don't want emojis", "don't add disclaimers"}
+
+
+async def test_review_counts_one_phrase_once():
+    """'I always X' matched two patterns and counted twice per message."""
+    session = Session()
+    session.add(Message(role=Role.USER, content="I always use ruff before committing"))
+    proposals = await Curator().review(session)
+    assert len(proposals) == 1
+    assert proposals[0].confidence == pytest.approx(0.4)
