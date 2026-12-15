@@ -71,7 +71,7 @@ def loo(x: np.ndarray, y: np.ndarray, texts: list[str], lam: float, variant: str
     correct = 0
     for i in range(len(y)):
         mask = np.arange(len(y)) != i
-        w, b = fit(x[mask], y[mask], lam, steps=1500)
+        w, b = fit(x[mask], y[mask], lam)  # same steps as the shipped model
         p = float(predict(x[i : i + 1], w, b)[0])
         correct += decide(variant, texts[i], p) == bool(y[i])
     return correct

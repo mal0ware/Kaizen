@@ -29,8 +29,9 @@ BASELINE = {
     "routing-degrade-on-outage": "PASS",
     "routing-dev-set": "PASS",
     "routing-test-set": "GAP",
-    # PASS where fastembed and the cached model are present, SKIP otherwise (CI).
-    "routing-test-set-classifier": ("PASS", "SKIP"),
+    # PASS where fastembed and the cached model are present, SKIP otherwise (CI);
+    # resolved below so a broken weights file can't hide behind SKIP.
+    "routing-test-set-classifier": "CLASSIFIER",
     "memory-recall": "PASS",
     "memory-after-restart": "PASS",
     "memory-contradiction": "PASS",
@@ -66,6 +67,10 @@ async def test_mock_baseline(scenario):
     result = await run_scenario(scenario, mode="mock")
     detail = [(c.name, c.ok, c.detail) for c in result.checks]
     want = BASELINE[scenario.id]
+    if want == "CLASSIFIER":
+        from kaizen.orchestration import classifier
+
+        want = "PASS" if classifier.embedder() is not None else "SKIP"
     assert result.status.value in (want if isinstance(want, tuple) else (want,)), detail
 
 

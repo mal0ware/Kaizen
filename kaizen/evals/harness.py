@@ -490,7 +490,7 @@ def _reply_score(run: Run, arg: dict) -> CheckResult:
     score = SCORERS[arg["scorer"]](reply)
     return _r(
         f"reply_score {arg['scorer']}",
-        score >= float(arg.get("at_least", 1.0)),
+        bool(reply.strip()) and score >= float(arg.get("at_least", 1.0)),  # no reply never passes
         f"{score:.2f} on {reply[:100]!r}",
     )
 

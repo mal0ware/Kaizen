@@ -8,14 +8,21 @@ the operator's time zone, and the reply says the budget was reached.
 The total is an estimate: it uses the prices in Settings, not the provider's
 bill, and a provider that reports no token counts (the Claude Code CLI, which
 runs on a subscription) costs $0 here. It is saved to ``spend.json`` in the
-state folder, so a restart does not reset it. No cap (None) records spend but
-never blocks.
+state folder, so a restart does not reset it, and re-read before every check
+and every addition (under a lock file), so a CLI, the daemon and the Discord
+bot sharing one state folder share one total. A damaged file counts as no
+spend rather than stopping the agent. No cap (None) records spend but never
+blocks.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
+import time
+from contextlib import contextmanager
 from datetime import datetime, tzinfo
+from collections.abc import Iterator
 from pathlib import Path
 
 from kaizen.providers.base import CompletionResponse, Tier
@@ -47,13 +54,49 @@ class SpendTracker:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
-        return {str(k): float(v) for k, v in data.items()} if isinstance(data, dict) else {}
+        if not isinstance(data, dict):
+            return {}
+        out: dict[str, float] = {}
+        for key, value in data.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                out[str(key)] = float(value)
+        return out
+
+    @contextmanager
+    def _locked(self) -> Iterator[None]:
+        """A lock file shared by every process using this state folder. Waits
+        up to 5 s; a lock older than 30 s is taken as left by a dead process."""
+        if self.path is None:
+            yield
+            return
+        lock = self.path.with_suffix(".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - lock.stat().st_mtime > 30:
+                        lock.unlink(missing_ok=True)
+                        continue
+                except OSError:
+                    pass
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"spend lock busy: {lock}") from None
+                time.sleep(0.02)
+        try:
+            yield
+        finally:
+            os.close(fd)
+            lock.unlink(missing_ok=True)
 
     def _save(self) -> None:
         if self.path is None:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
+        tmp = self.path.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(self._days, indent=1), encoding="utf-8")
         os.replace(tmp, self.path)
 
@@ -73,13 +116,18 @@ class SpendTracker:
         if cost <= 0:
             return 0.0
         today = self._today()
-        self._days[today] = self._days.get(today, 0.0) + cost
-        for day in sorted(self._days)[:-_KEEP_DAYS]:
-            del self._days[day]
-        self._save()
+        with self._locked():
+            if self.path is not None:
+                self._days = self._load()  # another process may have added
+            self._days[today] = self._days.get(today, 0.0) + cost
+            for day in sorted(self._days)[:-_KEEP_DAYS]:
+                del self._days[day]
+            self._save()
         return cost
 
     def spent_today(self) -> float:
+        if self.path is not None:
+            self._days = self._load()
         return self._days.get(self._today(), 0.0)
 
     def over_cap(self) -> bool:

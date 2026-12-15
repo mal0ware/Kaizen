@@ -51,3 +51,46 @@ def test_router_degrades_to_local_and_keeps_paid_tier_without_a_free_one():
     paid_only = Router({Tier.FRONTIER: P(Tier.FRONTIER)}, spend=spend)  # type: ignore[dict-item]
     assert not paid_only.capped(Difficulty.HARD)
     assert paid_only.choose(Difficulty.HARD).tier is Tier.FRONTIER
+
+
+def test_two_processes_share_one_total(tmp_path):
+    """Review finding 2026-12-15: each tracker kept its own copy and the last
+    write won. CLI, daemon and Discord each build one on the same file."""
+    path = tmp_path / "spend.json"
+    a = SpendTracker(1.0, PRICES, path)
+    b = SpendTracker(1.0, PRICES, path)
+    a.record(Tier.FRONTIER, resp(25_000))  # $0.75
+    b.record(Tier.FRONTIER, resp(25_000))  # $0.75
+    assert round(a.spent_today(), 2) == 1.5 and a.over_cap() and b.over_cap()
+    assert not path.with_suffix(".lock").exists()
+
+
+def test_damaged_file_counts_as_no_spend(tmp_path):
+    path = tmp_path / "spend.json"
+    for text in ('{"2026-12-15": null}', '"abc"', "[1]", "{not json", '{"2099-01-01": NaN}'):
+        path.write_text(text, encoding="utf-8")
+        s = SpendTracker(1.0, PRICES, path)
+        assert s.spent_today() == 0.0
+        s.record(Tier.FRONTIER, resp(1000))  # still writable afterwards
+
+
+def test_failed_save_does_not_lose_the_reply(tmp_path, monkeypatch):
+    import asyncio
+
+    from kaizen.core.context import ContextEngine
+    from kaizen.core.loop import AgentLoop
+    from kaizen.core.models import Message, Role, Session
+    from kaizen.memory.inmemory import InMemoryStore
+    from kaizen.tools.base import ToolRegistry
+
+    class Paid:
+        tier, name = Tier.FRONTIER, "paid"
+
+        async def complete(self, request):
+            return resp(1000)
+
+    spend = SpendTracker(None, PRICES, tmp_path / "spend.json")
+    monkeypatch.setattr(spend, "_save", lambda: (_ for _ in ()).throw(OSError("disk full")))
+    loop = AgentLoop(Router({Tier.FRONTIER: Paid()}, spend=spend), ContextEngine(InMemoryStore()), ToolRegistry())  # type: ignore[dict-item]
+    reply = asyncio.run(loop.handle(Session(), Message(role=Role.USER, content="hi")))
+    assert reply.content == "x"

@@ -9,6 +9,7 @@ complete (and snapshot-able) before the reply goes out.
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from kaizen.core.context import ContextEngine
 from kaizen.core.models import Message, Role, Session
@@ -17,6 +18,8 @@ from kaizen.orchestration.router import Router
 from kaizen.providers.base import CompletionRequest
 from kaizen.safety.redact import redact, scrub_message
 from kaizen.tools.base import ToolRegistry
+
+log = logging.getLogger(__name__)
 
 
 class AgentLoop:
@@ -97,11 +100,18 @@ class AgentLoop:
                 except Exception:
                     failed.append(other.name)
                     continue
-                self.router.record(other, response)
+                self._record(other, response)
                 return other, response, failed
             raise
-        self.router.record(provider, response)
+        self._record(provider, response)
         return provider, response, []
+
+    def _record(self, provider, response) -> None:  # type: ignore[no-untyped-def]
+        """Count spend; a failure to save it must not lose a reply already paid for."""
+        try:
+            self.router.record(provider, response)
+        except Exception:
+            log.warning("could not record spend for %s", provider.name, exc_info=True)
 
     @staticmethod
     def _fallback_note(failed: list[str], provider) -> str:  # type: ignore[no-untyped-def]
@@ -130,9 +140,12 @@ class AgentLoop:
         # SHAs, paths and URLs that the conversation needs.
         user_message = scrub_message(user_message, opaque=False)
         session.add(user_message)
-        difficulty = self.router.triage(user_message)
+        # Off the event loop: the first classifier call loads an ONNX model.
+        difficulty = await asyncio.to_thread(self.router.triage, user_message)
         # The cap is checked once per turn: a turn already on a paid tier may
-        # finish its tool rounds there even if it crosses the cap.
+        # finish its tool rounds there even if it crosses the cap, and turns
+        # that start together (Discord) can all pass the check before any of
+        # them has recorded spend. It bounds a day's spend, not each call.
         note = "[daily budget reached; answered locally] " if self.router.capped(difficulty) else ""
         provider = self.router.choose(difficulty)
         failed: list[str] = []

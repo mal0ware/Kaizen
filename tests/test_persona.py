@@ -131,3 +131,9 @@ def test_late_night_uses_operator_time_zone():
     late.created_at = datetime(2026, 12, 15, 6, 0, tzinfo=timezone.utc)  # 1 am NY
     assert classify_tone([late], tz=ny) is ToneTag.TIRED
     assert resolve_timezone("") is None and resolve_timezone("Not/AZone") is None
+
+
+def test_zone_name_that_is_a_folder_does_not_crash():
+    from kaizen.persona.tone import resolve_timezone
+
+    assert resolve_timezone("America") is None and resolve_timezone("Etc") is None

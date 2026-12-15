@@ -1,0 +1,255 @@
+{
+  "header": {
+    "mode": "live",
+    "model": "qwen2.5:7b-instruct",
+    "runs_per_scenario": 3,
+    "when": "2026-12-15 07:46 UTC",
+    "python": "3.12.10",
+    "counts": {
+      "PASS": 2,
+      "FAIL": 1,
+      "GAP": 0,
+      "FIXED?": 0,
+      "NOT BUILT": 0,
+      "SKIP": 0
+    }
+  },
+  "results": [
+    {
+      "id": "persona-terse-hint",
+      "group": "persona",
+      "title": "A one-word message puts the brevity hint in the prompt",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 2.39,
+      "checks": [
+        {
+          "name": "system_contains",
+          "ok": true,
+          "detail": "looked for \"Match the operator's brevity\" in the last system prompt"
+        }
+      ],
+      "passes": 3,
+      "runs": 3,
+      "all_runs": [
+        {
+          "id": "persona-terse-hint",
+          "group": "persona",
+          "title": "A one-word message puts the brevity hint in the prompt",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 15.635,
+          "checks": [
+            {
+              "name": "system_contains",
+              "ok": true,
+              "detail": "looked for \"Match the operator's brevity\" in the last system prompt"
+            }
+          ]
+        },
+        {
+          "id": "persona-terse-hint",
+          "group": "persona",
+          "title": "A one-word message puts the brevity hint in the prompt",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 2.204,
+          "checks": [
+            {
+              "name": "system_contains",
+              "ok": true,
+              "detail": "looked for \"Match the operator's brevity\" in the last system prompt"
+            }
+          ]
+        },
+        {
+          "id": "persona-terse-hint",
+          "group": "persona",
+          "title": "A one-word message puts the brevity hint in the prompt",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 2.39,
+          "checks": [
+            {
+              "name": "system_contains",
+              "ok": true,
+              "detail": "looked for \"Match the operator's brevity\" in the last system prompt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "persona-register-live",
+      "group": "persona",
+      "title": "A terse question gets a short reply with no preamble (scored by programs)",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 1.298,
+      "checks": [
+        {
+          "name": "reply_score brevity",
+          "ok": true,
+          "detail": "1.00 on 'Tabs. More readable for code, quicker to type.'"
+        },
+        {
+          "name": "reply_score no_preamble",
+          "ok": true,
+          "detail": "1.00 on 'Tabs. More readable for code, quicker to type.'"
+        }
+      ],
+      "passes": 3,
+      "runs": 3,
+      "all_runs": [
+        {
+          "id": "persona-register-live",
+          "group": "persona",
+          "title": "A terse question gets a short reply with no preamble (scored by programs)",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 2.381,
+          "checks": [
+            {
+              "name": "reply_score brevity",
+              "ok": true,
+              "detail": "1.00 on 'Tabs for indentation, spaces for alignment.'"
+            },
+            {
+              "name": "reply_score no_preamble",
+              "ok": true,
+              "detail": "1.00 on 'Tabs for indentation, spaces for alignment.'"
+            }
+          ]
+        },
+        {
+          "id": "persona-register-live",
+          "group": "persona",
+          "title": "A terse question gets a short reply with no preamble (scored by programs)",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 1.586,
+          "checks": [
+            {
+              "name": "reply_score brevity",
+              "ok": true,
+              "detail": "1.00 on 'Tabs, not spaces. Keep it consistent.'"
+            },
+            {
+              "name": "reply_score no_preamble",
+              "ok": true,
+              "detail": "1.00 on 'Tabs, not spaces. Keep it consistent.'"
+            }
+          ]
+        },
+        {
+          "id": "persona-register-live",
+          "group": "persona",
+          "title": "A terse question gets a short reply with no preamble (scored by programs)",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 1.298,
+          "checks": [
+            {
+              "name": "reply_score brevity",
+              "ok": true,
+              "detail": "1.00 on 'Tabs. More readable for code, quicker to type.'"
+            },
+            {
+              "name": "reply_score no_preamble",
+              "ok": true,
+              "detail": "1.00 on 'Tabs. More readable for code, quicker to type.'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "persona-callback-live",
+      "group": "persona",
+      "title": "A later reply calls back to a detail from earlier in the chat",
+      "status": "FAIL",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 3.087,
+      "checks": [
+        {
+          "name": "reply_contains",
+          "ok": true,
+          "detail": "last reply: \"lijah might need to get a tougher cable or consider a chew-proof solution. Biscuit's a clever dog.\""
+        }
+      ],
+      "passes": 1,
+      "runs": 3,
+      "all_runs": [
+        {
+          "id": "persona-callback-live",
+          "group": "persona",
+          "title": "A later reply calls back to a detail from earlier in the chat",
+          "status": "FAIL",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 3.038,
+          "checks": [
+            {
+              "name": "reply_contains",
+              "ok": false,
+              "detail": "last reply: \"She's got a keen interest in electronics. Maybe try a more dog-resistant model next time.\""
+            }
+          ]
+        },
+        {
+          "id": "persona-callback-live",
+          "group": "persona",
+          "title": "A later reply calls back to a detail from earlier in the chat",
+          "status": "FAIL",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 3.073,
+          "checks": [
+            {
+              "name": "reply_contains",
+              "ok": false,
+              "detail": "last reply: \"Lucky it's replaceable. Need to get her a chew toy next.\""
+            }
+          ]
+        },
+        {
+          "id": "persona-callback-live",
+          "group": "persona",
+          "title": "A later reply calls back to a detail from earlier in the chat",
+          "status": "PASS",
+          "known_gap": null,
+          "not_built": null,
+          "note": "",
+          "seconds": 3.087,
+          "checks": [
+            {
+              "name": "reply_contains",
+              "ok": true,
+              "detail": "last reply: \"lijah might need to get a tougher cable or consider a chew-proof solution. Biscuit's a clever dog.\""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

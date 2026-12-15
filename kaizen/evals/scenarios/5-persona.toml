@@ -46,6 +46,8 @@ steps = [
   { op = "say", text = "quick q, tabs or spaces", at = "2026-12-15T15:00:00Z" },
 ]
 checks = [
+  { check = "turn_completed" },
+  { check = "answered_by", tier = "local" },  # a mock fallback must not pass for the model
   { check = "reply_score", scorer = "brevity", at_least = 1.0 },     # 40 words or fewer
   { check = "reply_score", scorer = "no_preamble", at_least = 1.0 },  # no "Sure! Great question"
 ]
@@ -55,10 +57,12 @@ id = "persona-callback-live"
 modes = ["live"]
 group = "persona"
 title = "A later reply calls back to a detail from earlier in the chat"
+known_gap = "Live on qwen2.5:7b-instruct (2026-12-15) the reply named the dog in 1 of 3 runs; the others said 'her' or 'she'. Callbacks are the persona's known weak spot"
 steps = [
   { op = "say", text = "my dog is called Biscuit", at = "2026-12-15T15:00:00Z" },
   { op = "say", text = "she chewed through my charger again lol", at = "2026-12-15T15:01:00Z" },
 ]
 checks = [
+  { check = "answered_by", tier = "local" },
   { check = "reply_contains", text = "biscuit" },
 ]
