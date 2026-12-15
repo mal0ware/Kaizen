@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     # or with this off, the keyword rules decide.
     router_classifier: bool = True
 
+    # The operator's time zone, as an IANA name ("America/New_York"), for
+    # time-of-day cues such as the late-night tone hint. Empty = this machine's
+    # local time (in Docker that is UTC unless TZ or this is set).
+    timezone: str = ""
+
     # Behavior
     system_prompt: str = "You are Kaizen, a personal, always-improving assistant."
     talkativeness: float = 0.5

@@ -31,6 +31,7 @@ from kaizen.providers.factory import build_router
 from kaizen.providers.mock import MockProvider
 from kaizen.safety import ApprovalGate
 from kaizen.skills import SkillRegistry, load_skills_dir
+from kaizen.persona.tone import resolve_timezone
 from kaizen.state import StateStore, build_state
 from kaizen.tools.base import ToolRegistry
 from kaizen.tools.builtin import CurrentTimeTool, EchoTool
@@ -84,7 +85,9 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
     queue = ProposalQueue(gate=gate)
     curator = Curator()
 
-    context = ContextEngine(memory, learned_traits=learned_traits)
+    context = ContextEngine(
+        memory, learned_traits=learned_traits, tz=resolve_timezone(settings.timezone)
+    )
 
     trialer = (
         ProposalTrialer(router.providers[Tier.LOCAL], learned_traits)

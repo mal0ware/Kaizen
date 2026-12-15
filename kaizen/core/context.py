@@ -7,6 +7,8 @@ the same.
 """
 from __future__ import annotations
 
+from datetime import tzinfo
+
 from kaizen.core.models import Message, Role, Session
 from kaizen.memory.base import MemoryStore
 from kaizen.persona import classify_tone, render_prior, tone_hint
@@ -20,6 +22,7 @@ class ContextEngine:
         learned_traits: list[str] | None = None,
         use_persona: bool = True,
         max_turns: int = 20,
+        tz: tzinfo | None = None,
     ):
         self.memory = memory
         # ``system_prompt`` overrides persona when explicitly set; otherwise the
@@ -31,12 +34,13 @@ class ContextEngine:
         self.learned_traits = learned_traits if learned_traits is not None else []
         self.use_persona = use_persona
         self.max_turns = max_turns
+        self.tz = tz  # operator's time zone for time-of-day cues; None = local
 
     def _system_block(self, session: Session) -> str:
         if not self.use_persona and self.system_prompt:
             return self.system_prompt
         prior = render_prior(self.learned_traits)
-        tone = classify_tone(session.messages)
+        tone = classify_tone(session.messages, tz=self.tz)
         hint = tone_hint(tone)
         return f"{prior}\n\n{hint}" if hint else prior
 

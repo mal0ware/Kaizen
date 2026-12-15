@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2",
     "pydantic-settings>=2",
+    "tzdata>=2024.1",  # IANA zone names on Windows (KAIZEN_TIMEZONE)
 ]
 
 [project.optional-dependencies]

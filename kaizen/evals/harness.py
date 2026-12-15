@@ -292,7 +292,9 @@ class Run:
             use_local_model=False,
             database_url=None,
             redis_url=None,
-            **self.scenario.settings,
+            # Pinned so time-of-day cues don't depend on the machine running
+            # the eval; a scenario may set its own.
+            **{"timezone": "UTC", **self.scenario.settings},
         )
         bundle = build_agent(settings)
         providers = self._providers()

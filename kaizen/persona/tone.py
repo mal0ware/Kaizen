@@ -14,6 +14,7 @@ not the surface).
 from __future__ import annotations
 
 import re
+from datetime import tzinfo
 from enum import Enum
 
 from kaizen.core.models import Message, Role
@@ -101,10 +102,32 @@ def _signals(text: str) -> set[str]:
     return out
 
 
-def classify_tone(messages: list[Message], window: int = 5) -> ToneTag:
+def _local_hour(msg: Message, tz: tzinfo | None) -> int:
+    stamp = msg.created_at
+    if stamp.tzinfo is None:  # naive timestamps are taken as UTC, like _now()
+        from datetime import timezone
+
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(tz).hour
+
+
+def resolve_timezone(name: str) -> tzinfo | None:
+    """An IANA zone for ``name``, or None (local time) if empty or unknown."""
+    if not name:
+        return None
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+
+
+def classify_tone(messages: list[Message], window: int = 5, tz: tzinfo | None = None) -> ToneTag:
     """Return the dominant tone tag across the last ``window`` user messages.
 
-    Empty / no-user input → :attr:`ToneTag.NEUTRAL`.
+    Empty / no-user input → :attr:`ToneTag.NEUTRAL`. ``tz`` is the operator's
+    time zone for the late-night cue; None means this machine's local time.
     """
     recent_user = [m for m in messages[-window * 3 :] if m.role is Role.USER][-window:]
     if not recent_user:
@@ -115,8 +138,9 @@ def classify_tone(messages: list[Message], window: int = 5) -> ToneTag:
         for sig in _signals(msg.content):
             counts[sig] = counts.get(sig, 0) + 1
         # Late-night bias: tired signal gets a bump when the message landed
-        # between 00:00 and 05:59 UTC.
-        if msg.created_at.hour in _LATE_NIGHT_HOURS:
+        # between 00:00 and 05:59 in the operator's time zone (not UTC, which
+        # is early evening in the Americas).
+        if _local_hour(msg, tz) in _LATE_NIGHT_HOURS:
             counts["tired"] = counts.get("tired", 0) + 1
 
     fired = [tag for tag, count in counts.items() if count > 0]

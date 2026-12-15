@@ -111,3 +111,23 @@ def test_every_tag_except_neutral_has_a_hint():
         if tag is ToneTag.NEUTRAL:
             continue
         assert tone_hint(tag), f"missing hint for {tag}"
+
+
+def test_late_night_uses_operator_time_zone():
+    """00:00-05:59 in the operator's zone, not UTC (fixed 2026-12-15)."""
+    from datetime import datetime, timezone
+
+    from kaizen.core.models import Message, Role
+    from kaizen.persona.tone import ToneTag, classify_tone, resolve_timezone
+
+    ny = resolve_timezone("America/New_York")
+    assert ny is not None
+    long_msg = "this is a perfectly ordinary message about my project"
+    evening = Message(role=Role.USER, content=long_msg)
+    evening.created_at = datetime(2026, 12, 15, 1, 0, tzinfo=timezone.utc)  # 8 pm NY
+    assert classify_tone([evening], tz=ny) is ToneTag.NEUTRAL
+    assert classify_tone([evening], tz=timezone.utc) is ToneTag.TIRED
+    late = Message(role=Role.USER, content=long_msg)
+    late.created_at = datetime(2026, 12, 15, 6, 0, tzinfo=timezone.utc)  # 1 am NY
+    assert classify_tone([late], tz=ny) is ToneTag.TIRED
+    assert resolve_timezone("") is None and resolve_timezone("Not/AZone") is None
