@@ -1,0 +1,22 @@
+current EXTRACTION_PROMPT
+  NO  'my editor is neovim' -> '["user", "editor", "neovim"]'
+  NO  'my dog is called Biscuit' -> '[]'
+  NO  'I moved to Lisbon last year' -> '[]'
+  NO  "I'm studying for a statistics exam next week" -> '[]'
+  ok  'I use Blender for my animation project' -> '[\n    {\n        "subject": "user",\n        "attribute": "software_used",\n       '
+  NO  'I prefer short answers' -> '[]'
+  ok  'my laptop is a ThinkPad X1' -> '[{"subject": "user", "attribute": "laptop model", "value": "ThinkPad X1"}]'
+  NO  'I hate when you add disclaimers' -> '[]'
+  caught 2/8; 1 reply(s) dropped by the parser
+
+plainer prompt
+  ok  'my editor is neovim' -> '[\n    {\n        "subject": "user",\n        "attribute": "editor",\n        "value'
+  ok  'my dog is called Biscuit' -> '[\n    {\n        "subject": "user",\n        "attribute": "pet",\n        "value": '
+  NO  'I moved to Lisbon last year' -> '[]'
+  NO  "I'm studying for a statistics exam next week" -> '[]'
+  ok  'I use Blender for my animation project' -> '[\n    {\n        "subject": "user",\n        "attribute": "tool",\n        "value":'
+  ok  'I prefer short answers' -> '[\n    {\n        "subject": "user",\n        "attribute": "answer_style_preference'
+  ok  'my laptop is a ThinkPad X1' -> '[\n    {\n        "subject": "user",\n        "attribute": "laptop",\n        "value'
+  NO  'I hate when you add disclaimers' -> '[]'
+  caught 5/8; 0 reply(s) dropped by the parser
+
