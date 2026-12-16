@@ -161,6 +161,8 @@ def session_to_dict(session: Session) -> dict[str, Any]:
         "surface": session.surface,
         "messages": [_message_to_dict(m) for m in session.messages],
         "created_at": _dt(session.created_at),
+        "key": session.key,
+        "surfaces": list(session.surfaces),
     }
 
 
@@ -170,4 +172,6 @@ def session_from_dict(data: dict[str, Any]) -> Session:
         surface=data.get("surface", "cli"),
         messages=[_message_from_dict(m) for m in data.get("messages", [])],
         created_at=_parse_dt(data["created_at"]),
+        key=data.get("key"),
+        surfaces=[str(x) for x in data.get("surfaces", [])],
     )

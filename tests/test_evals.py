@@ -50,6 +50,10 @@ BASELINE = {
     "learning-not-retried": "PASS",
     "learning-keeps-negation": "PASS",
     "budget-cap": "PASS",
+    "sessions-owner-follows": "PASS",
+    "sessions-other-user-isolated": "PASS",
+    "sessions-owner-server-channel": "PASS",
+    "sessions-after-restart": "PASS",
 }
 
 

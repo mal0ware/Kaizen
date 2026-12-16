@@ -47,6 +47,25 @@ class ServiceClient:
     async def create_session(self, surface: str = "api") -> dict[str, Any]:
         return await self._post("/sessions", {"surface": surface})
 
+    async def attach(
+        self,
+        surface: str,
+        author_id: str | None = None,
+        channel_id: str | None = None,
+        private: bool = True,
+    ) -> dict[str, Any]:
+        """The conversation for whoever is talking: the owner's shared one,
+        their own, or the channel's. Created on first use."""
+        return await self._post(
+            "/sessions/attach",
+            {
+                "surface": surface,
+                "author_id": author_id,
+                "channel_id": channel_id,
+                "private": private,
+            },
+        )
+
     async def get_session(self, session_id: str) -> dict[str, Any]:
         return await self._get(f"/sessions/{session_id}")
 
@@ -56,10 +75,11 @@ class ServiceClient:
         content: str,
         author_id: str | None = None,
         name: str | None = None,
+        surface: str | None = None,
     ) -> dict[str, Any]:
         return await self._post(
             f"/sessions/{session_id}/messages",
-            {"content": content, "author_id": author_id, "name": name},
+            {"content": content, "author_id": author_id, "name": name, "surface": surface},
         )
 
     async def proposals(self) -> list[dict[str, Any]]:

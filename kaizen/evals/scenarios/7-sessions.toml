@@ -1,0 +1,66 @@
+# Cross-surface sessions: the owner's conversation follows them from the
+# terminal to a Discord DM, through the real daemon API. Checks read the turns
+# the model was sent, not its wording, and look only at conversation history
+# (memory recall is a separate system). "user_a" is the owner's Discord id
+# here; "user_b" is someone else.
+
+[[scenario]]
+id = "sessions-owner-follows"
+group = "sessions"
+title = "Owner says something in the terminal, then asks about it from a Discord DM"
+settings = { owner_discord_ids = "user_a" }
+steps = [
+  { op = "say", surface = "cli", text = "Note for later: the codeword is heron." },
+  { op = "say", surface = "discord", author = "user_a", text = "what was the codeword?" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "history_contains", text = "the codeword is heron" },
+  { check = "conversation_surfaces", key = "owner", want = ["cli", "discord"] },
+]
+
+[[scenario]]
+id = "sessions-other-user-isolated"
+group = "sessions"
+title = "Someone else on Discord does not see the owner's terminal conversation"
+settings = { owner_discord_ids = "user_a" }
+steps = [
+  { op = "say", surface = "cli", text = "Note for later: the codeword is heron." },
+  { op = "say", surface = "discord", author = "user_b", text = "what was the codeword?" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "history_contains", text = "what was the codeword" },
+  { check = "history_excludes", text = "heron" },
+  { check = "conversation_surfaces", key = "owner", want = ["cli"] },
+]
+
+[[scenario]]
+id = "sessions-owner-server-channel"
+group = "sessions"
+title = "The owner's terminal conversation stays out of a shared server channel"
+settings = { owner_discord_ids = "user_a" }
+steps = [
+  { op = "say", surface = "cli", text = "Note for later: the codeword is heron." },
+  { op = "say", surface = "discord", author = "user_a", channel = "chan_1", private = false, text = "what was the codeword?" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "history_excludes", text = "heron" },
+]
+
+[[scenario]]
+id = "sessions-after-restart"
+group = "sessions"
+title = "The owner's conversation survives a daemon restart"
+settings = { owner_discord_ids = "user_a" }
+steps = [
+  { op = "say", surface = "cli", text = "Note for later: the codeword is heron." },
+  { op = "restart" },
+  { op = "say", surface = "discord", author = "user_a", text = "what was the codeword?" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "history_contains", text = "the codeword is heron" },
+  { check = "conversation_surfaces", key = "owner", want = ["cli", "discord"] },
+]

@@ -270,6 +270,8 @@ class Run:
         self.turn_errors: list[str] = []
         self.replies: list[Message] = []
         self.restarts = 0
+        self.settings: Settings | None = None
+        self._service: Any = None  # (app, client) once a step goes through the daemon API
         self.bundle = self._build()
 
     # -- wiring ---------------------------------------------------------------
@@ -303,6 +305,8 @@ class Run:
             # the eval; a scenario may set its own.
             **{"timezone": "UTC", **self.scenario.settings},
         )
+        self.settings = settings
+        self._service = None  # a restart rebuilds the daemon over the same state dir
         bundle = build_agent(settings)
         providers = self._providers()
         router = Router(providers, spend=bundle.loop.router.spend)
@@ -328,9 +332,44 @@ class Run:
 
     # -- steps ----------------------------------------------------------------
 
+    def service(self) -> Any:
+        """The real headless-core app over this run's agent, reached in-process
+        through the same HTTP client the surfaces use (no network, no lifespan,
+        so no background scheduler)."""
+        if self._service is None:
+            import httpx
+
+            from kaizen.service.app import create_app
+            from kaizen.service.client import ServiceClient
+
+            app = create_app(bundle=self.bundle, settings=self.settings)
+            client = ServiceClient("http://kaizen.eval", transport=httpx.ASGITransport(app=app))
+            self._service = (app, client)
+        return self._service
+
+    async def _say_via_service(self, step: dict) -> None:
+        """A turn from a surface: attach as that person, then post the turn."""
+        app, client = self.service()
+        surface = step["surface"]
+        author = step.get("author", "local" if surface == "cli" else None)
+        session = await client.attach(
+            surface=surface,
+            author_id=author,
+            channel_id=step.get("channel"),
+            private=step.get("private", True),
+        )
+        await client.send(session["id"], step["text"], author_id=author, surface=surface)
+        stored = app.state.sessions.get(session["id"])
+        self.replies.append(stored.messages[-1])
+
     async def step(self, step: dict) -> None:
         op = step["op"]
-        if op == "say":
+        if op == "say" and "surface" in step:
+            try:
+                await self._say_via_service(step)
+            except Exception as exc:  # recorded, checked by turn_completed
+                self.turn_errors.append(f"{type(exc).__name__}: {exc}")
+        elif op == "say":
             msg = Message(role=Role.USER, content=step["text"])
             if "at" in step:
                 msg.created_at = datetime.fromisoformat(step["at"].replace("Z", "+00:00"))
@@ -375,6 +414,12 @@ class Run:
                     return m.content
             return ""
         return ""
+
+    def last_history(self) -> list[str]:
+        """The conversation turns (not system blocks) the model saw last."""
+        for request in reversed(self.chat_requests()):
+            return [m.content for m in request.messages if m.role is not Role.SYSTEM]
+        return []
 
     def last_system(self) -> str:
         for request in reversed(self.chat_requests()):
@@ -551,6 +596,46 @@ def _system_excludes(run: Run, arg: dict) -> CheckResult:
     )
 
 
+@check("history_contains")
+def _history_contains(run: Run, arg: dict) -> CheckResult:
+    """The turns sent with the last chat request include ``text``. Only the
+    conversation history, not the memory block, so this tests sessions."""
+    history = run.last_history()
+    needle = arg["text"].lower()
+    return _r(
+        "history_contains",
+        any(needle in h.lower() for h in history),
+        f"{len(history)} turn(s) in the last request",
+    )
+
+
+@check("history_excludes")
+def _history_excludes(run: Run, arg: dict) -> CheckResult:
+    history = run.last_history()
+    needle = arg["text"].lower()
+    hits = sum(needle in h.lower() for h in history)
+    return _r(
+        "history_excludes",
+        bool(history) and hits == 0,  # no request at all never passes
+        f"{hits} of {len(history)} turn(s) in the last request contain it",
+    )
+
+
+@check("conversation_surfaces")
+def _conversation_surfaces(run: Run, arg: dict) -> CheckResult:
+    """The daemon's conversation ``key`` has been touched by exactly ``want``."""
+    if run._service is None:  # noqa: SLF001
+        return _r("conversation_surfaces", False, "no turn went through the daemon")
+    app, _ = run._service  # noqa: SLF001
+    found = [s for s in app.state.sessions.list() if s.key == arg["key"]]
+    got = found[0].surfaces if found else None
+    return _r(
+        "conversation_surfaces",
+        got == arg["want"],
+        f"{arg['key']}: want {arg['want']}, got {got}",
+    )
+
+
 @check("tool_message_contains")
 def _tool_message_contains(run: Run, arg: dict) -> CheckResult:
     tool_msgs = [m.content for m in run.bundle.session.messages if m.role is Role.TOOL]
@@ -663,6 +748,8 @@ async def _run_conversation(scenario: Scenario, live_model: str | None) -> Scena
             if fn is None:
                 raise ValueError(f"{scenario.id}: unknown check {spec['check']!r}")
             results.append(fn(run, spec))
+        if run._service is not None:  # noqa: SLF001
+            await run._service[1].close()  # noqa: SLF001
         passed = all(c.ok for c in results)
         return ScenarioResult(scenario, _status(scenario, passed), results)
 

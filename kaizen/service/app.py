@@ -27,13 +27,14 @@ from kaizen.service.schemas import (
     MessageIn,
     MessageOut,
     ProposalOut,
+    SessionAttach,
     SessionCreate,
     SessionOut,
     SkillOut,
     TraitsOut,
 )
 from kaizen.service.scheduler import Scheduler
-from kaizen.service.sessions import SessionStore
+from kaizen.service.sessions import Owners, SessionStore, conversation_key
 
 
 def _message_out(message: Message) -> MessageOut:
@@ -51,6 +52,8 @@ def _session_out(session: Session) -> SessionOut:
         surface=session.surface,
         created_at=session.created_at,
         messages=[_message_out(m) for m in session.messages],
+        key=session.key,
+        surfaces=list(session.surfaces),
     )
 
 
@@ -77,6 +80,7 @@ def create_app(
     # and the session snapshot below is never behind.
     bundle.loop.background_cognition = False
     sessions = SessionStore(bundle.state)
+    owners = Owners.from_settings(settings)
     scheduler = Scheduler(
         bundle,
         sessions,
@@ -123,6 +127,16 @@ def create_app(
     async def create_session(body: SessionCreate) -> SessionOut:
         return _session_out(sessions.create(surface=body.surface))
 
+    @app.post("/sessions/attach", response_model=SessionOut)
+    async def attach_session(body: SessionAttach) -> SessionOut:
+        try:
+            key = conversation_key(
+                owners, body.surface, body.author_id, body.channel_id, body.private
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return _session_out(sessions.attach(key, surface=body.surface))
+
     @app.get("/sessions/{session_id}", response_model=SessionOut)
     async def get_session(session_id: str) -> SessionOut:
         return _session_out(_get_session(session_id))
@@ -134,6 +148,7 @@ def create_app(
             role=Role.USER, content=body.content, author_id=body.author_id, name=body.name
         )
         async with sessions.lock(session_id):
+            session.touch(body.surface or session.surface)
             reply = await bundle.loop.handle(session, message)
             sessions.snapshot()
         return _message_out(reply)

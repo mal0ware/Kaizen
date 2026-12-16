@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     service_port: int = 8420
     service_url: str = "http://127.0.0.1:8420"
 
+    # Cross-surface sessions (daemon only). The owner has one conversation
+    # that follows them between surfaces: a turn from the terminal and the
+    # next one from a Discord DM land in the same session. Discord user ids
+    # (comma separated) that belong to the owner. The terminal user is the
+    # owner unless terminal_is_owner is off. Everyone else keeps their own
+    # conversation, and server channels keep one conversation per channel.
+    owner_discord_ids: str = ""
+    terminal_is_owner: bool = True
+
     # Infra. Empty database_url = user facts go to SQLite in state_dir
     # (memory.sqlite); set it to use self-hosted/managed Postgres + pgvector.
     database_url: str | None = None
