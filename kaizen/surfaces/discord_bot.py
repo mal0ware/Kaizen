@@ -19,6 +19,7 @@ window — when the interjection governor judges the message relevant enough.
 
 Operator-only commands (DM the bot):
     !proposals          list pending curator proposals
+    !held               proposals held back by a failed trial
     !approve <id>       approve a proposal (id prefix is fine)
     !reject  <id>       reject a proposal
     !traits             show learned-voice traits
@@ -30,6 +31,7 @@ from __future__ import annotations
 
 import time
 from collections import deque
+from collections.abc import Sequence
 
 import discord
 
@@ -61,11 +63,31 @@ def _format_proposals(bundle: AgentBundle) -> str:
     return "\n".join(lines)
 
 
+def _format_held(held: Sequence[tuple[str, str, object, str | None]]) -> str:
+    """Rows of (id, kind, summary, trial result)."""
+    if not held:
+        return "(nothing held back)"
+    return "\n".join(
+        f"`{pid[:8]}` **{kind}** {summary}" + (f"\n    _held:_ {trial}" if trial else "")
+        for pid, kind, summary, trial in held
+    )
+
+
 def _handle_dm_command(content: str, bundle: AgentBundle) -> str | None:
     """Return a reply string if ``content`` is a recognized command, else None."""
     cmd, _, arg = content.strip().partition(" ")
     if cmd == "!proposals":
         return _format_proposals(bundle)
+    if cmd == "!held":
+        return _format_held([
+            (
+                p.id,
+                p.kind,
+                getattr(p.payload, "action", None) or getattr(p.payload, "name", ""),
+                p.trial.summary() if p.trial is not None else None,
+            )
+            for p in bundle.queue.held()
+        ])
     if cmd in {"!approve", "!reject"}:
         if not arg.strip():
             return f"usage: `{cmd} <id-prefix>`"
@@ -106,6 +128,10 @@ async def handle_dm_command_remote(content: str, remote: ServiceClient) -> str |
             f"`{p['id'][:8]}` **{p['kind']}** conf={p['confidence']:.2f} — {p['summary']}\n"
             f"    _why:_ {p['rationale']}"
             for p in pending
+        )
+    if cmd == "!held":
+        return _format_held(
+            [(p["id"], p["kind"], p["summary"], p["trial"]) for p in await remote.held()]
         )
     if cmd in {"!approve", "!reject"}:
         if not arg.strip():

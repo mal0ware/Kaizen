@@ -126,3 +126,26 @@ async def test_discord_remote_helpers_share_the_daemon_brain(app):
     assert out is not None and "tabs" in out
     assert await handle_dm_command_remote("hello", remote) is None
     await remote.close()
+
+
+async def test_held_proposals_are_listed_in_client_mode(app):
+    """/held over HTTP: the daemon's held proposals reach CLI and Discord
+    instead of being sent to the model as chat."""
+    from kaizen.curator.instinct import Instinct
+    from kaizen.curator.proposals import Proposal
+    from kaizen.curator.trial import TrialResult
+    from kaizen.surfaces.discord_bot import handle_dm_command_remote
+
+    client = _client(app)
+    assert await handle_remote_command("/held", client) == "(nothing held back)\n"
+    assert await handle_dm_command_remote("!held", client) == "(nothing held back)"
+
+    queue = app.state.bundle.queue
+    instinct = Instinct(trigger="always", action="answer in haiku")
+    trial = TrialResult("no_gain", ["brevity"], 0.5, 0.5, None, None, probes=5, model="m")
+    queue.add(Proposal(kind="instinct", payload=instinct, rationale="said once", trial=trial))
+
+    assert await client.proposals() == []
+    assert "answer in haiku" in await handle_remote_command("/held", client)
+    assert "answer in haiku" in await handle_dm_command_remote("!held", client)
+    await client.close()

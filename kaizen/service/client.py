@@ -65,6 +65,9 @@ class ServiceClient:
     async def proposals(self) -> list[dict[str, Any]]:
         return await self._get("/proposals")
 
+    async def held(self) -> list[dict[str, Any]]:
+        return await self._get("/proposals/held")
+
     async def approve(self, proposal_id: str) -> dict[str, Any]:
         return await self._post(f"/proposals/{proposal_id}/approve")
 

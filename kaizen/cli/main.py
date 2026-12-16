@@ -139,6 +139,16 @@ async def handle_remote_command(line: str, client: ServiceClient) -> str | None:
             if p.get("trial"):
                 lines.append(f"           measured: {p['trial']}")
         return "\n".join(lines) + "\n"
+    if cmd == "/held":
+        held = await client.held()
+        if not held:
+            return "(nothing held back)\n"
+        lines = []
+        for p in held:
+            lines.append(f"  [{p['id'][:8]}] {p['kind']:8s} {p['summary']}")
+            if p.get("trial"):
+                lines.append(f"           held: {p['trial']}")
+        return "\n".join(lines) + "\n"
     if cmd in {"/approve", "/reject"}:
         if not arg.strip():
             return f"usage: {cmd} <id-prefix>\n"

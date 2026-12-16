@@ -142,6 +142,10 @@ def create_app(
     async def list_proposals() -> list[ProposalOut]:
         return [_proposal_out(p) for p in bundle.queue.pending()]
 
+    @app.get("/proposals/held", response_model=list[ProposalOut])
+    async def held_proposals() -> list[ProposalOut]:
+        return [_proposal_out(p) for p in bundle.queue.held()]
+
     def _decide(proposal_id: str, approve: bool) -> DecisionOut:
         proposal = bundle.queue.get(proposal_id) or bundle.gate.get(proposal_id)
         if proposal is None:
