@@ -2,7 +2,7 @@
 
 The consolidated system design. Individual decisions and their rationale live in [decisions/](decisions/) (ADRs); the chronological record of how we got here is in [design-log.md](design-log.md).
 
-> This is the design, including parts that are not built yet. The identity and relationship graph exists as code that the agent loop does not call, and fact-verified reasoning and world awareness are not implemented. The [README](../README.md#status) lists what runs today.
+> This is the design, including parts that are not built yet. The identity graph attributes every message and scopes recall to the speaker, but automatic entity resolution is not built, and fact-verified reasoning and world awareness are not implemented. The [README](../README.md#status) lists what runs today.
 
 ## Overview
 
@@ -54,6 +54,8 @@ Entity resolution (ongoing background job — "always improving"):
 - The Discord snowflake ID is a strong signal but only one signal; the model works across platforms.
 
 Storage: relational node/edge tables in Postgres (+ pgvector for similarity). A dedicated graph DB is deferred — overkill at this scale.
+
+What runs today (`kaizen/identity/`): the account key is the session's surface plus the message's `author_id`. A new key gets a new entity, and names stay on accounts. The scribe extracts each speaker's turns on their own, writes their facts under `entity:<id>`, and turns facts about someone else into that speaker's belief about an absent entity. The context engine adds a short block about the current speaker and limits recall to their facts; facts stored before this (subject `user`) belong to the operator's terminal account. Link, unlink, merge and unmerge are explicit API calls, logged and reversible. The graph is saved as `identity.json` in the state folder, not in Postgres yet.
 
 ## Real-time response & thinking
 

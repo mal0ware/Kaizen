@@ -127,7 +127,7 @@ python -m kaizen.evals --live qwen2.5:7b-instruct --runs 3   # local tier on Oll
 
 Mock mode runs in CI as its own job. A scenario that documents a known gap prints `GAP` and doesn't fail the run, so the table stays honest without turning CI red. Dated results are in [`evals/results/`](evals/results/).
 
-Mock mode, 2026-12-15 (third batch), with the `router` extra and its model: 27 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 26 pass, 1 known gap, 3 skipped.
+Mock mode, 2026-12-16, with the `router` extra and its model: 30 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 29 pass, 1 known gap, 3 skipped.
 
 | Group | Pass | Known gap |
 |---|---|---|
@@ -138,6 +138,7 @@ Mock mode, 2026-12-15 (third batch), with the `router` extra and its model: 27 p
 | Persona | The brevity hint reaches the prompt. "Late night" means late in the operator's time zone, not UTC. Live: a terse question gets a short reply with no preamble, 3 of 3 | Live: a later reply calls back to the dog's name in 1 of 3 runs |
 | Learning | Trait proposals are measured, held back when they don't help or break an approved trait, and trialled once. "Don't give short answers" keeps its "don't" | |
 | Budget | With a daily cap set, once the cap is spent the router answers locally, says so, and still does after a restart | |
+| Identity | Two Discord users with the same display name stay two people, and each recalls only their own facts. Facts about one user survive a restart and come back only for that user. What a user says about someone absent is kept as that user's view, not as a fact on the absent person | |
 
 Live mode, 2026-12-15, with qwen2.5:7b-instruct as the local model (3 runs each, 8 scenarios): the gate, routing, persona-hint and measured-proposal rows passed 3 of 3. A "short answers, no preamble" trait scored 0.50 before and 0.90 to 0.94 after on the trial probes. Memory recall failed 0 of 3: the scribe's extraction prompt returns `[]` for most plain facts on this model. [`evals/scripts/extraction_check.py`](evals/scripts/extraction_check.py) measures it: the current prompt catches 2 of 8 simple facts and a plainer prompt 5 of 8, on eight made-up messages and one run, too few to pick a prompt with. The larger comparison is below.
 
@@ -175,7 +176,7 @@ Set `KAIZEN_TRIAL_PROPOSALS=true` (with a real local model) and every new trait 
 
 ## Status
 
-Implemented and tested, but not deployed. The `kaizen/` package is about 6,000 lines of Python: the agent loop, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the headless service, and the CLI and Discord surfaces. The test suite has 240 tests: 237 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
+Implemented and tested, but not deployed. The `kaizen/` package is about 6,000 lines of Python: the agent loop, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the headless service, and the CLI and Discord surfaces. The test suite has 256 tests: 253 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
 
 Checked against real services:
 
@@ -184,6 +185,8 @@ Checked against real services:
 
 Not yet run against the real thing: the Anthropic API provider, the Ollama embedder, the Discord bot, and the scripts in `deploy/`.
 
-Designed but not built: the identity and relationship graph (the data model and store exist in `kaizen/identity/`, but the agent does not use them), world awareness, fact-verified reasoning, and a web client.
+The identity graph is wired in. Each message is tied to an account (the surface plus the platform id, such as a Discord snowflake or the terminal's `local`) and the account's entity, both created the first time Kaizen sees them. The scribe files facts under the speaker's entity, and the prompt gets a short block about the current speaker, so recall never crosses between people. What someone says about a person who isn't there is stored as their belief about that person. The graph is a JSON file in the state folder. Accounts can be linked, unlinked, merged and unmerged with a confidence score, but only through the Python API: there is no command for it, and nothing merges accounts on its own yet (the writing-style and cue matching in ADR 0003 is not built). The Postgres graph tables are not built either.
+
+Designed but not built: world awareness, fact-verified reasoning, and a web client.
 
 Kaizen is a clean reimplementation inspired by existing agent harnesses, and no third-party code is copied. License: [MIT](LICENSE).
