@@ -28,6 +28,7 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  kaizen-state:
 
 services:
   # ---------------------------------------------------------------------------
@@ -108,6 +109,9 @@ services:
       # Overrides .env values so the in-network hostnames win.
       KAIZEN_DATABASE_URL: postgresql+asyncpg://${KAIZEN_DB_USER:-kaizen}:${KAIZEN_DB_PASSWORD}@postgres:5432/kaizen
       KAIZEN_REDIS_URL: redis://redis:6379/0
+    # Traits, proposals and sessions live here; keep them across rebuilds.
+    volumes:
+      - kaizen-state:/home/kaizen/.kaizen
     depends_on:
       postgres:
         condition: service_healthy

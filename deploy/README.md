@@ -15,4 +15,10 @@ GitHub Student Developer Pack credit. Hermes is not co-hosted here.
 | `box-a-backup.service` + `.timer` | Schedules `backup.sh` at 03:30 daily. |
 | `runbook.md` | The operational reference — read this first. |
 
+Status: none of this has run on a real server yet. The Kaizen container runs the
+daemon (`python -m kaizen serve`) on the container's own loopback address, so
+nothing outside the container can reach the HTTP API, and no Discord gateway is
+started. With `KAIZEN_DATABASE_URL` set (the compose file sets it), memory needs
+an Ollama server at `KAIZEN_LOCAL_MODEL_ENDPOINT` for embeddings.
+
 Start with [`runbook.md`](runbook.md).

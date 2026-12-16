@@ -1,5 +1,5 @@
 # Kaizen data layer — self-hosted Postgres (with pgvector) + Redis.
-# Dev: `docker compose up -d` on your machine. Prod: the same file on the Hetzner box.
+# Dev: `docker compose up -d` on your machine. Prod: deploy/docker-compose.box-a.yml on the server.
 # Kaizen connects via DATABASE_URL / REDIS_URL (see .env.example).
 services:
   postgres:

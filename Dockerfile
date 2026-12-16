@@ -39,11 +39,12 @@ COPY pyproject.toml ./
 COPY kaizen ./kaizen
 
 RUN pip install --upgrade pip wheel \
-    && pip install ".[anthropic,discord,db,local]"
+    && pip install ".[anthropic,discord,db,local,service]"
 
 # Drop root.
 RUN useradd -u 1000 -m kaizen \
-    && chown -R kaizen:kaizen /app
+    && mkdir -p /home/kaizen/.kaizen \
+    && chown -R kaizen:kaizen /app /home/kaizen/.kaizen
 USER kaizen
 
 # Cheap healthcheck — package importable is enough; deeper liveness
@@ -51,4 +52,7 @@ USER kaizen
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import kaizen" || exit 1
 
+# The daemon, not the REPL: a container has no terminal, so the REPL would read
+# end-of-file, exit, and be restarted in a loop.
 ENTRYPOINT ["python", "-m", "kaizen"]
+CMD ["serve"]
