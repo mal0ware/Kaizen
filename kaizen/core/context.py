@@ -7,7 +7,8 @@ recall (ADR 0002) → recent turns.
 With an identity graph, recall is limited to facts about the current speaker,
 and the speaker block names them and nobody else. In a shared place (a server
 channel other people read) nothing private is recalled at all: no facts, and a
-speaker block with only a name and a platform.
+speaker block with only a name and a platform. Without an identity graph
+nothing is recalled either, since there is no way to tell whose facts are whose.
 Compression and semantic (pgvector) recall arrive later; the interface stays
 the same.
 """
@@ -78,9 +79,9 @@ class ContextEngine:
             else:
                 subjects = recall_subjects(self.identity, speaker.entity)
                 facts = await self.memory.search(last_user.content, k=5, subjects=subjects)
-        elif last_user and not session.shared:
-            facts = await self.memory.search(last_user.content, k=5)
         else:
+            # No identity graph means no way to tell whose facts are whose, so
+            # recall nothing rather than hand anyone every stored fact.
             facts = []
         if facts:
             recalled = "; ".join(f.value for f in facts)

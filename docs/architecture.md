@@ -27,7 +27,7 @@ A conversation is a **session object owned by the core**, not by any surface. An
 - You can move a thread from Discord to the terminal mid-conversation and Kaizen still knows what you're talking about.
 - Two live conversations on different surfaces share the same underlying understanding (same memory, same identity graph), even concurrently.
 
-Mechanism: sessions and turns persist in the core's store; surfaces send/receive turns over the internal API (`POST /sessions`, `POST /sessions/{id}/messages`); the context engine merges per-session history with cross-session recall. Today the store is the zero-infra file-backed state directory (JSON snapshots under `~/.kaizen/state`); the Postgres-backed store takes over when deployed.
+Mechanism: sessions and turns persist in the core's store; surfaces send/receive turns over the internal API (`POST /sessions/attach`, `POST /sessions/{id}/messages`); plain `POST /sessions` still makes a private, unkeyed session and, like the rest of the API, relies on the daemon listening on localhost only for trust; the context engine merges per-session history with cross-session recall. Today the store is the zero-infra file-backed state directory (JSON snapshots under `~/.kaizen/state`); the Postgres-backed store takes over when deployed.
 
 ## Memory
 

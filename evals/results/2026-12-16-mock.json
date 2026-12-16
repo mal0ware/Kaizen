@@ -3,7 +3,7 @@
     "mode": "mock",
     "model": null,
     "runs_per_scenario": 1,
-    "when": "2026-12-16 07:20 UTC",
+    "when": "2026-12-16 07:24 UTC",
     "python": "3.12.10",
     "counts": {
       "PASS": 35,
@@ -23,7 +23,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.032,
+      "seconds": 0.061,
       "checks": [
         {
           "name": "turn_completed",
@@ -58,7 +58,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.033,
       "checks": [
         {
           "name": "turn_completed",
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.03,
+      "seconds": 0.334,
       "checks": [
         {
           "name": "pending_at_least",
@@ -123,7 +123,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.029,
+      "seconds": 0.164,
       "checks": [
         {
           "name": "traits_count",
@@ -148,7 +148,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.017,
+      "seconds": 0.116,
       "checks": [
         {
           "name": "traits_count",
@@ -173,7 +173,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.028,
+      "seconds": 0.138,
       "checks": [
         {
           "name": "traits_count",
@@ -283,7 +283,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.014,
+      "seconds": 0.09,
       "checks": [
         {
           "name": "turn_completed",
@@ -308,7 +308,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.084,
       "checks": [
         {
           "name": "turn_completed",
@@ -553,7 +553,7 @@
       "known_gap": "Keyword triage overfits: 100% on the 54 dev rows it was tuned on, 31/49 here (old triage 26/49). Keywords seen only in these rows were kept out of the rules on purpose. Short high-stakes questions with no listed keyword (brakes, drug interactions, leaked .env, prod migrations) stay local, and trivial asks that open with plan/compare/analyze go to the frontier. Written blind by a separate agent and scored once; do not tune keywords against it",
       "not_built": null,
       "note": "accuracy 31/49 = 63%, threshold 85%",
-      "seconds": 0.0,
+      "seconds": 0.001,
       "checks": [
         {
           "name": "route: hey",
@@ -813,7 +813,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "accuracy 45/49 = 92%, threshold 85%",
-      "seconds": 2.0,
+      "seconds": 4.291,
       "checks": [
         {
           "name": "route: hey",
@@ -1073,7 +1073,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.054,
+      "seconds": 0.624,
       "checks": [
         {
           "name": "turn_completed",
@@ -1098,7 +1098,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.039,
+      "seconds": 0.098,
       "checks": [
         {
           "name": "recall_contains",
@@ -1118,7 +1118,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.05,
+      "seconds": 0.097,
       "checks": [
         {
           "name": "recall_first",
@@ -1138,7 +1138,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.025,
+      "seconds": 0.065,
       "checks": [
         {
           "name": "memory_excludes",
@@ -1158,7 +1158,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.049,
+      "seconds": 0.062,
       "checks": [
         {
           "name": "scribe_input_excludes",
@@ -1183,7 +1183,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.054,
       "checks": [
         {
           "name": "turn_completed",
@@ -1208,7 +1208,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.014,
+      "seconds": 0.049,
       "checks": [
         {
           "name": "turn_completed",
@@ -1228,7 +1228,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.053,
       "checks": [
         {
           "name": "system_contains",
@@ -1248,7 +1248,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.014,
+      "seconds": 0.034,
       "checks": [
         {
           "name": "system_contains",
@@ -1273,7 +1273,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.041,
       "checks": [
         {
           "name": "system_contains",
@@ -1321,7 +1321,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.066,
       "checks": [
         {
           "name": "proposals_measured",
@@ -1346,7 +1346,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.046,
       "checks": [
         {
           "name": "pending_count",
@@ -1376,7 +1376,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.019,
+      "seconds": 0.101,
       "checks": [
         {
           "name": "traits_count",
@@ -1406,7 +1406,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.031,
+      "seconds": 0.055,
       "checks": [
         {
           "name": "pending_count",
@@ -1431,7 +1431,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.039,
+      "seconds": 0.042,
       "checks": [
         {
           "name": "pending_action_contains",
@@ -1451,7 +1451,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.043,
+      "seconds": 0.105,
       "checks": [
         {
           "name": "routes",
@@ -1481,7 +1481,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.358,
+      "seconds": 0.588,
       "checks": [
         {
           "name": "turn_completed",
@@ -1521,7 +1521,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.096,
+      "seconds": 0.166,
       "checks": [
         {
           "name": "turn_completed",
@@ -1566,7 +1566,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.053,
+      "seconds": 0.077,
       "checks": [
         {
           "name": "turn_completed",
@@ -1601,7 +1601,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.031,
+      "seconds": 0.046,
       "checks": [
         {
           "name": "turn_completed",
@@ -1631,7 +1631,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.026,
+      "seconds": 0.045,
       "checks": [
         {
           "name": "turn_completed",
@@ -1666,7 +1666,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.04,
+      "seconds": 0.055,
       "checks": [
         {
           "name": "turn_completed",
@@ -1706,7 +1706,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.061,
+      "seconds": 0.074,
       "checks": [
         {
           "name": "turn_completed",
@@ -1736,7 +1736,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.061,
+      "seconds": 0.069,
       "checks": [
         {
           "name": "turn_completed",

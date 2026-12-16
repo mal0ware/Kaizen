@@ -169,6 +169,19 @@ def session_to_dict(session: Session) -> dict[str, Any]:
     }
 
 
+def _shared_from_dict(data: dict[str, Any]) -> bool:
+    """Older snapshots have no ``shared`` flag. A channel key means a shared
+    place. With no key, a Discord session came from the embedded bot's
+    one-session-per-channel map, which can't tell a DM from a server channel,
+    so it loads as shared: recalling too little is the safe side."""
+    if "shared" in data:
+        return bool(data["shared"])
+    key = data.get("key")
+    if key:
+        return ":channel:" in str(key)
+    return data.get("surface") == "discord"
+
+
 def session_from_dict(data: dict[str, Any]) -> Session:
     return Session(
         id=data["id"],
@@ -177,6 +190,5 @@ def session_from_dict(data: dict[str, Any]) -> Session:
         created_at=_parse_dt(data["created_at"]),
         key=data.get("key"),
         surfaces=[str(x) for x in data.get("surfaces", [])],
-        # Older snapshots have no flag; a channel key means a shared place.
-        shared=bool(data.get("shared", ":channel:" in str(data.get("key") or ""))),
+        shared=_shared_from_dict(data),
     )

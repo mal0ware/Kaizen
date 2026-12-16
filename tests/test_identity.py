@@ -372,3 +372,26 @@ def test_build_agent_links_the_owner_discord_ids(tmp_path):
     assert bundle.identity.resolve("discord", "999") is bundle.identity.resolve("cli", "local")
     off = build_agent(settings.model_copy(update={"terminal_is_owner": False}))
     assert off.identity.resolve("discord", "999") is not off.identity.resolve("cli", "local")
+
+
+def test_old_unkeyed_discord_snapshots_load_as_shared():
+    data = session_to_dict(Session(surface="discord"))
+    del data["shared"]
+    assert session_from_dict(data).shared is True
+    data = session_to_dict(Session(surface="cli"))
+    del data["shared"]
+    assert session_from_dict(data).shared is False
+
+
+def test_without_an_identity_graph_nothing_is_recalled():
+    async def run():
+        memory = InMemoryStore()
+        await memory.add_fact(Fact("user", "bird", "heron"))
+        engine = ContextEngine(memory, use_persona=False)
+        session = Session(surface="cli")
+        session.add(Message(role=Role.USER, content="what is my bird"))
+        return await engine.build(session)
+
+    import asyncio
+    built = asyncio.run(run())
+    assert not any("heron" in m.content for m in built if m.role is Role.SYSTEM)
