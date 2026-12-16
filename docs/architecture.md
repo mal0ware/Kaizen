@@ -2,6 +2,8 @@
 
 The consolidated system design. Individual decisions and their rationale live in [decisions/](decisions/) (ADRs); the chronological record of how we got here is in [design-log.md](design-log.md).
 
+> This is the design, including parts that are not built yet. The identity and relationship graph exists as code that the agent loop does not call, and fact-verified reasoning and world awareness are not implemented. The [README](../README.md#status) lists what runs today.
+
 ## Overview
 
 Kaizen is a single **headless core** — the reasoning engine, memory, and identity graph — fronted by interchangeable **surfaces** (Discord, terminal, later web). It learns continuously and passively, models the people it encounters, orchestrates local and cloud models by cost and difficulty, and responds at conversational pace while knowing when to slow down and think.
@@ -10,7 +12,7 @@ Kaizen is a single **headless core** — the reasoning engine, memory, and ident
 
 "Headless" means the core has **no UI of its own**. It runs as a long-lived service exposing an internal API; every way you talk to Kaizen is a thin client of that service.
 
-- **Core (headless):** agent loop, orchestration/router, memory, identity graph, skills, safety/gates. Runs as a daemon — `python -m kaizen serve` — exposing the internal API over HTTP (FastAPI/uvicorn, `kaizen/service/`). Destined for Hetzner; runs anywhere Python runs.
+- **Core (headless):** agent loop, orchestration/router, memory, identity graph, skills, safety/gates. Runs as a daemon — `python -m kaizen serve` — exposing the internal API over HTTP (FastAPI/uvicorn, `kaizen/service/`). Destined for a small cloud server (see `deploy/`); runs anywhere Python runs.
 - **Surfaces (clients):**
   - **Discord gateway** — always-on presence via `discord.py`. Its own bot identity, separate from Vixen but sharing infra. Attaches to the daemon when one is reachable; otherwise runs the engine embedded.
   - **Terminal CLI** — a plain REPL (`python -m kaizen`). Same attach-or-embed behavior as Discord. (A richer TUI — Rich/prompt_toolkit — remains an aspiration, not something that exists.)
@@ -87,7 +89,7 @@ See [ADR 0006](decisions/0006-model-strategy-and-setup.md).
 
 Resolved topology (see [ADR 0007](decisions/0007-compute-topology.md)): **always-on core + on-demand GPU worker + cloud floor.**
 
-- **Core (always-on):** a small Hetzner Cloud instance with no GPU (CPX21/CX32 class, ~4–8GB RAM) hosts the loop, router, Postgres + pgvector + Redis, and the Discord gateway. The core is I/O-bound, so this is plenty.
+- **Core (always-on):** a small cloud server with no GPU (the deploy kit targets a DigitalOcean Droplet) hosts the loop, router, Postgres + pgvector + Redis, and the Discord gateway. The core is I/O-bound, so this is plenty.
 - **Home GPU worker (on-demand):** the operator's desktop (RTX 3080, i9-13900k, 64GB) is a Tier-0 inference worker — local 7–8B 4-bit models, embeddings, triage, scribe. It is *not* always on and is never a dependency.
 - **Networking:** Tailscale (WireGuard mesh) privately connects the VPS to the home worker.
 - **Wake-on-LAN:** the core wakes the sleeping desktop via an always-on home-LAN **wake relay** (router or Raspberry Pi) reached over Tailscale; the worker auto-starts and registers on wake.
