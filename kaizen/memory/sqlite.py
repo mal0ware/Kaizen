@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -97,9 +97,12 @@ class SQLiteMemoryStore:
 
     # ------------------------------------------------------------------- reads
 
-    def _search(self, query: str, k: int) -> list[Fact]:
+    def _search(self, query: str, k: int, subjects: Collection[str] | None = None) -> list[Fact]:
         terms = list(dict.fromkeys(t for t in query.lower().split() if t))
         if not terms:
+            return []
+        allowed = set(subjects) if subjects is not None else None
+        if allowed is not None and not allowed:
             return []
         cols = "SELECT id, subject, attribute, value, confidence, source, first_seen, last_seen FROM facts"
         with self._connect() as db:
@@ -114,6 +117,8 @@ class SQLiteMemoryStore:
                 rows = db.execute(cols).fetchall()
         scored: list[tuple[int, datetime, int, Fact]] = []
         for row_id, subject, attribute, value, confidence, source, first, last in rows:
+            if allowed is not None and subject not in allowed:
+                continue
             haystack = f"{subject} {attribute} {value}".lower()
             score = sum(1 for term in terms if term in haystack)
             if not score:
@@ -125,8 +130,10 @@ class SQLiteMemoryStore:
         scored.sort(key=lambda row: (row[0], row[1], row[2]), reverse=True)
         return [row[3] for row in scored[:k]]
 
-    async def search(self, query: str, k: int = 5) -> list[Fact]:
-        return await asyncio.to_thread(self._search, query, k)
+    async def search(
+        self, query: str, k: int = 5, subjects: Collection[str] | None = None
+    ) -> list[Fact]:
+        return await asyncio.to_thread(self._search, query, k, subjects)
 
     def all_facts(self) -> list[Fact]:
         """Every stored fact, oldest row first (for evals and inspection)."""

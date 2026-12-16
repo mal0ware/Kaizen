@@ -97,3 +97,15 @@ A chronological record of design decisions: what was discussed, what was decided
 ## 2026-05-26 — North star: self-design
 
 - Once Hetzner + local models + core + Discord + terminal are up, point Kaizen at its own design problems, using these docs as its working substrate, so it helps design itself — gated proposals only. Detailed in [design-plan.md](design-plan.md).
+
+## 2026-12-16: Identity graph wired into the agent
+
+- Until now `kaizen/identity/` had the ADR 0003 data model and an in-memory store that nothing called, so every speaker was "user" and two people in one Discord channel shared one pool of facts.
+- **Attribution:** the loop ties each incoming message to an account keyed by `(surface, author_id)`, with `local` when there is no author id. A new key gets a new entity, linked with confidence 1.0. Display names update the account's handle and are never used to find or merge entities, so two users called the same thing stay two entities.
+- **Facts:** the scribe splits new turns by speaker and extracts each speaker's turns on their own, so "user" in the extractor's output always means one person. Facts about the speaker are stored with subject `entity:<id>` and added to the entity's profile. Facts about someone else become the speaker's belief about an absent entity that only that speaker's mentions can find. Reputation stays off the entity's own facts, as the ADR requires.
+- **Prompt:** the context engine adds a short "who you are talking to" block (name, platform, a few observed facts, and what the speaker said about anyone named in the current message) and passes the speaker's subjects to memory search. All three memory stores accept a `subjects` filter. Other people's opinions of the speaker are left out of the prompt.
+- **Old facts:** facts stored before this carry the subject `user`. They came from the operator, so only the entity holding the terminal's `cli`/`local` account recalls them. Linking a Discord account to that entity gives it access too.
+- **Reversible links:** `link`/`unlink` re-point one account; `merge`/`unmerge` join two entities by setting `merged_into` on the absorbed one, so accounts and facts never move and an unmerge restores the old state exactly. Every change goes into an event log.
+- **Storage:** the graph is saved as `identity.json` in the state folder on every change, next to the other self-state, instead of the Postgres tables the ADR describes. Those can come later behind the same `StateStore` methods.
+- **Not built:** automatic resolution (writing style, explicit "this is my alt" cues) and an operator command for linking. The account's platform comes from the session's surface, so a session shared across surfaces will need the platform on each message.
+- Evals: three new `identity` rows (same display name, restart, absent person), all passing in mock mode.

@@ -39,7 +39,14 @@ class FileStateStore:
         data = json.loads(path.read_text(encoding="utf-8"))
         return data if isinstance(data, list) else []
 
-    def _save(self, key: str, data: list[Any]) -> None:
+    def _load_object(self, key: str) -> dict[str, Any]:
+        path = self._path(key)
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+
+    def _save(self, key: str, data: list[Any] | dict[str, Any]) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self.root, suffix=".json.tmp")
         try:
@@ -84,3 +91,9 @@ class FileStateStore:
 
     def save_sessions(self, sessions: list[Session]) -> None:
         self._save("sessions", [serde.session_to_dict(s) for s in sessions])
+
+    def load_identity(self) -> dict[str, Any]:
+        return self._load_object("identity")
+
+    def save_identity(self, graph: dict[str, Any]) -> None:
+        self._save("identity", graph)

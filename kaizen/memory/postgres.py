@@ -12,6 +12,7 @@ come in once the schema needs versioned changes against existing data.
 """
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
@@ -76,14 +77,19 @@ class PostgresMemoryStore:
             )
             await session.commit()
 
-    async def search(self, query: str, k: int = 5) -> list[Fact]:
+    async def search(
+        self, query: str, k: int = 5, subjects: Collection[str] | None = None
+    ) -> list[Fact]:
+        if subjects is not None and not subjects:
+            return []
         vector = await self._embedder.embed(query)
         async with self._session() as session:
-            stmt = (
-                select(FactRow)
-                .order_by(FactRow.embedding.cosine_distance(vector), FactRow.last_seen.desc())
-                .limit(k)
-            )
+            stmt = select(FactRow)
+            if subjects is not None:
+                stmt = stmt.where(FactRow.subject.in_(list(subjects)))
+            stmt = stmt.order_by(
+                FactRow.embedding.cosine_distance(vector), FactRow.last_seen.desc()
+            ).limit(k)
             rows = (await session.execute(stmt)).scalars().all()
         return [
             Fact(

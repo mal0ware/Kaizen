@@ -5,6 +5,8 @@ The Postgres + pgvector store will implement the same MemoryStore interface.
 """
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from kaizen.memory.base import Fact, _now
 
 
@@ -29,10 +31,15 @@ class InMemoryStore:
             if (fact.subject, fact.attribute, fact.value) == (subject, attribute, value):
                 fact.last_seen = now
 
-    async def search(self, query: str, k: int = 5) -> list[Fact]:
+    async def search(
+        self, query: str, k: int = 5, subjects: Collection[str] | None = None
+    ) -> list[Fact]:
         terms = [t for t in query.lower().split() if t]
+        allowed = set(subjects) if subjects is not None else None
         scored: list[tuple[int, Fact, int]] = []
         for order, fact in enumerate(self._facts):
+            if allowed is not None and fact.subject not in allowed:
+                continue
             haystack = f"{fact.subject} {fact.attribute} {fact.value}".lower()
             score = sum(1 for term in terms if term in haystack)
             if score:

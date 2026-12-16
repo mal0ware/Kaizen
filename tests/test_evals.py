@@ -50,6 +50,9 @@ BASELINE = {
     "learning-not-retried": "PASS",
     "learning-keeps-negation": "PASS",
     "budget-cap": "PASS",
+    "identity-same-name": "PASS",
+    "identity-after-restart": "PASS",
+    "identity-absent-person": "PASS",
 }
 
 

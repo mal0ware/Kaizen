@@ -6,14 +6,16 @@ so it uses real providers/Postgres/ambient learning when configured and falls
 back to mock + in-memory when nothing is set up — it always runs, infra or not.
 
 Self-state (learned traits, graduated skills, active instincts, pending
-proposals) rehydrates from the :class:`~kaizen.state.base.StateStore` — the
-file-backed store by default, so approvals survive restarts with zero infra.
+proposals, and the identity graph of who Kaizen has met) rehydrates from the
+:class:`~kaizen.state.base.StateStore`: the file-backed store by default, so
+approvals and identities survive restarts with zero infra.
 
 Lived in ``kaizen.cli.main`` originally; moved here so the CLI, the Discord
 surface, and the headless service all share one wiring path.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +25,7 @@ from kaizen.core.loop import AgentLoop
 from kaizen.core.models import Session
 from kaizen.curator import Curator, Instinct, ProposalQueue
 from kaizen.curator.trial import ProposalTrialer
+from kaizen.identity.store import IdentityGraph
 from kaizen.memory.factory import build_memory
 from kaizen.memory.inmemory import InMemoryStore
 from kaizen.memory.scribe import Scribe
@@ -35,6 +38,8 @@ from kaizen.persona.tone import resolve_timezone
 from kaizen.state import StateStore, build_state
 from kaizen.tools.base import ToolRegistry
 from kaizen.tools.builtin import CurrentTimeTool, EchoTool
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -49,6 +54,23 @@ class AgentBundle:
     learned_traits: list[str]
     instincts: list[Instinct]
     state: StateStore
+    identity: IdentityGraph
+
+
+def load_identity(state: StateStore) -> IdentityGraph:
+    """The identity graph from the state store, saving itself back on every change.
+
+    A failed save is logged, not raised: losing one link update must never
+    break a conversation.
+    """
+
+    def save(graph: IdentityGraph) -> None:
+        try:
+            state.save_identity(graph.to_dict())
+        except Exception:
+            log.warning("could not save the identity graph", exc_info=True)
+
+    return IdentityGraph.from_dict(state.load_identity(), saver=save)
 
 
 def build_agent(settings: Settings | None = None) -> AgentBundle:
@@ -60,8 +82,13 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
     tools.register(CurrentTimeTool())
     tools.register(EchoTool())
 
+    identity = load_identity(state)
     router = build_router(settings, MockProvider())
-    scribe = Scribe(router.providers[Tier.LOCAL], memory) if settings.enable_scribe else None
+    scribe = (
+        Scribe(router.providers[Tier.LOCAL], memory, identity=identity)
+        if settings.enable_scribe
+        else None
+    )
 
     # Persona + curator wiring (ADR 0014). `learned_traits` is shared by
     # reference: when the operator approves an instinct proposal, the
@@ -86,7 +113,10 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
     curator = Curator()
 
     context = ContextEngine(
-        memory, learned_traits=learned_traits, tz=resolve_timezone(settings.timezone)
+        memory,
+        learned_traits=learned_traits,
+        tz=resolve_timezone(settings.timezone),
+        identity=identity,
     )
 
     trialer = (
@@ -97,6 +127,7 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
     loop = AgentLoop(
         router, context, tools,
         scribe=scribe, curator=curator, proposal_queue=queue, trialer=trialer,
+        identity=identity,
     )
     return AgentBundle(
         loop=loop,
@@ -107,4 +138,5 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
         learned_traits=learned_traits,
         instincts=instincts,
         state=state,
+        identity=identity,
     )

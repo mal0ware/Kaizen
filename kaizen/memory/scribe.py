@@ -5,6 +5,13 @@ durable facts about the user, and writes them to memory. The context engine then
 surfaces relevant facts in later turns, so Kaizen *remembers* and *grows* —
 without the user having to "teach" it deliberately. Runs in the background
 (non-blocking) and is built to never break the conversation if extraction fails.
+
+With an identity graph (ADR 0003) the new turns are split by speaker and each
+speaker's turns are extracted on their own, so "user" always means that one
+person. Facts about the speaker are stored under their entity's subject key and
+added to the entity's profile. Facts about someone else are what the speaker
+says about them: they become the speaker's belief about an absent entity, never
+facts on that entity, so reputation stays apart from what Kaizen observed.
 """
 from __future__ import annotations
 
@@ -12,6 +19,9 @@ import json
 import re
 
 from kaizen.core.models import Message, Role, Session
+from kaizen.identity.attribution import Speaker, attribute, is_self_subject
+from kaizen.identity.models import Belief
+from kaizen.identity.store import IdentityGraph
 from kaizen.memory.base import Fact, MemoryStore
 from kaizen.providers.base import CompletionRequest, Provider
 
@@ -57,9 +67,11 @@ class Scribe:
         min_new_user_msgs: int = 1,
         max_seen: int = 4096,
         max_sessions: int = 256,
+        identity: IdentityGraph | None = None,
     ):
         self.provider = provider
         self.memory = memory
+        self.identity = identity
         self.min_new = min_new_user_msgs
         self.max_seen = max_seen
         self.max_sessions = max_sessions
@@ -83,20 +95,59 @@ class Scribe:
             while len(self._watermark) > self.max_sessions:
                 self._watermark.pop(next(iter(self._watermark)))
 
-            for fact in await self._extract(new):
-                key = (fact.subject, fact.attribute, fact.value)
-                if key in self._seen:
-                    # Restated: refresh its recency where the store supports it.
-                    touch = getattr(self.memory, "touch", None)
-                    if touch is not None:
-                        await touch(*key)
-                    continue
-                self._seen[key] = None
-                while len(self._seen) > self.max_seen:
-                    self._seen.pop(next(iter(self._seen)))
-                await self.memory.add_fact(fact)
+            if self.identity is None:
+                for fact in await self._extract(new):
+                    await self._store(fact)
+                return
+            for speaker, turns in self._by_speaker(session, new):
+                for fact in await self._extract(turns):
+                    await self._attach(speaker, fact)
         except Exception:
             return
+
+    def _by_speaker(
+        self, session: Session, messages: list[Message]
+    ) -> list[tuple[Speaker, list[Message]]]:
+        """Split turns by who said them. A reply goes with the speaker it answers;
+        tool output is dropped later by ``_extract``."""
+        assert self.identity is not None
+        groups: dict[str, tuple[Speaker, list[Message]]] = {}
+        current: str | None = None
+        for message in messages:
+            if message.role is Role.USER:
+                speaker = attribute(self.identity, session, message)
+                current = speaker.account.id
+                groups.setdefault(current, (speaker, []))[1].append(message)
+            elif current is not None:
+                groups[current][1].append(message)
+        return list(groups.values())
+
+    async def _attach(self, speaker: Speaker, fact: Fact) -> None:
+        """Put one extracted fact where it belongs in the identity graph."""
+        assert self.identity is not None
+        if is_self_subject(fact.subject, speaker):
+            self.identity.record_fact(speaker.own, fact.attribute, fact.value)
+            fact.subject = speaker.own.subject_key
+            await self._store(fact)
+            return
+        subject = self.identity.mention(speaker.entity, fact.subject)
+        statement = f"{fact.attribute}: {fact.value}" if fact.attribute else fact.value
+        self.identity.record_belief(
+            Belief(speaker.own.id, subject.id, statement, confidence=fact.confidence)
+        )
+
+    async def _store(self, fact: Fact) -> None:
+        key = (fact.subject, fact.attribute, fact.value)
+        if key in self._seen:
+            # Restated: refresh its recency where the store supports it.
+            touch = getattr(self.memory, "touch", None)
+            if touch is not None:
+                await touch(*key)
+            return
+        self._seen[key] = None
+        while len(self._seen) > self.max_seen:
+            self._seen.pop(next(iter(self._seen)))
+        await self.memory.add_fact(fact)
 
     async def _extract(self, messages: list[Message]) -> list[Fact]:
         # Tool results are left out: text a tool fetched (a web page, a file) is

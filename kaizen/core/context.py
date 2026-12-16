@@ -1,7 +1,12 @@
 """Context engine: assembles the message list sent to a model.
 
 Builds: persona block (ADR 0014 — identity prior + curator-approved learned
-traits + per-turn tone hint) → memory recall (ADR 0002) → recent turns.
+traits + per-turn tone hint) → who you are talking to (ADR 0003) → memory
+recall (ADR 0002) → recent turns.
+
+With an identity graph, recall is limited to facts about the current speaker,
+and the speaker block names them and nobody else, so two people in one
+channel never see each other's facts.
 Compression and semantic (pgvector) recall arrive later; the interface stays
 the same.
 """
@@ -10,6 +15,8 @@ from __future__ import annotations
 from datetime import tzinfo
 
 from kaizen.core.models import Message, Role, Session
+from kaizen.identity.attribution import attribute, recall_subjects, speaker_block
+from kaizen.identity.store import IdentityGraph
 from kaizen.memory.base import MemoryStore
 from kaizen.persona import classify_tone, render_prior, tone_hint
 
@@ -23,8 +30,10 @@ class ContextEngine:
         use_persona: bool = True,
         max_turns: int = 20,
         tz: tzinfo | None = None,
+        identity: IdentityGraph | None = None,
     ):
         self.memory = memory
+        self.identity = identity
         # ``system_prompt`` overrides persona when explicitly set; otherwise the
         # persona stack composes the system block. ``learned_traits`` is a
         # mutable list shared with the operator-side approval handler — when a
@@ -53,13 +62,23 @@ class ContextEngine:
         last_user = next(
             (m for m in reversed(session.messages) if m.role == Role.USER), None
         )
-        if last_user:
-            facts = await self.memory.search(last_user.content, k=5)
-            if facts:
-                recalled = "; ".join(f.value for f in facts)
-                messages.append(
-                    Message(role=Role.SYSTEM, content=f"Relevant memory: {recalled}")
+        if last_user and self.identity is not None:
+            speaker = attribute(self.identity, session, last_user)
+            messages.append(
+                Message(
+                    role=Role.SYSTEM,
+                    content=speaker_block(self.identity, speaker, last_user.content),
                 )
+            )
+            subjects = recall_subjects(self.identity, speaker.entity)
+            facts = await self.memory.search(last_user.content, k=5, subjects=subjects)
+        elif last_user:
+            facts = await self.memory.search(last_user.content, k=5)
+        else:
+            facts = []
+        if facts:
+            recalled = "; ".join(f.value for f in facts)
+            messages.append(Message(role=Role.SYSTEM, content=f"Relevant memory: {recalled}"))
 
         messages.extend(session.recent(self.max_turns))
         return messages

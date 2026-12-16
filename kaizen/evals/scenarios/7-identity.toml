@@ -1,0 +1,60 @@
+# Identity: who said what (ADR 0003). Every message is attributed to an
+# account (surface + platform id) and its entity; facts the scribe extracts go
+# to the speaker's entity and recall is limited to the current speaker. In mock
+# mode the fact extractor is the "my X is Y" stand-in, so these rows test
+# attribution, storage and scoping, not extraction quality.
+
+[[scenario]]
+id = "identity-same-name"
+group = "identity"
+title = "Two Discord users with the same display name stay two people"
+steps = [
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my favourite colour is blue" },
+  { op = "say", surface = "discord", author = "222", name = "user_a", text = "my favourite colour is green" },
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "what is my favourite colour" },
+  { op = "say", surface = "discord", author = "222", name = "user_a", text = "what is my favourite colour" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "people_count", n = 2 },
+  { check = "recall_for", author = "111", contains = ["blue"], excludes = ["green"] },
+  { check = "recall_for", author = "222", contains = ["green"], excludes = ["blue"] },
+  { check = "speaker_for", author = "222", contains = ["user_a"], excludes = ["blue"] },
+]
+
+[[scenario]]
+id = "identity-after-restart"
+group = "identity"
+title = "Facts about one user survive a restart and are recalled only for them"
+steps = [
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my editor is neovim" },
+  { op = "say", surface = "discord", author = "222", name = "user_b", text = "my editor is helix" },
+  { op = "restart" },
+  { op = "say", surface = "discord", author = "222", name = "user_b", text = "what is my editor" },
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "what is my editor" },
+  { op = "say", text = "what is my editor" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "people_count", n = 3 },
+  { check = "recall_for", author = "111", contains = ["neovim"], excludes = ["helix"] },
+  { check = "recall_for", author = "222", contains = ["helix"], excludes = ["neovim"] },
+  { check = "recall_for", excludes = ["neovim", "helix"] },  # the terminal operator
+  { check = "speaker_for", author = "111", contains = ["user_a", "neovim"], excludes = ["user_b", "helix"] },
+]
+
+[[scenario]]
+id = "identity-absent-person"
+group = "identity"
+title = "What a user says about someone absent is their view, not a fact on that person"
+steps = [
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "user_c thinks tabs beat spaces" },
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my editor is neovim" },
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "what does user_c like" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "people_count", n = 1 },  # user_c exists as an entity, but has no account
+  { check = "speaker_for", author = "111", contains = ["what they told you about user_c", "tabs"] },
+  { check = "recall_for", author = "111", excludes = ["tabs"] },  # not stored as user_a's own fact
+]
