@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     use_claude_code_auth: bool = False
     use_local_model: bool = False  # when True, the LOCAL tier uses Ollama instead of the mock
     local_model_endpoint: str = "http://localhost:11434"  # Ollama default
-    frontier_model: str = "claude-opus-4"
-    cheap_model: str = "claude-haiku-4"
+    frontier_model: str = "claude-opus-4-8"
+    cheap_model: str = "claude-haiku-4-5"
     local_model: str = "qwen2.5:7b"
 
     # Memory
