@@ -53,6 +53,10 @@ BASELINE = {
     "identity-same-name": "PASS",
     "identity-after-restart": "PASS",
     "identity-absent-person": "PASS",
+    "sessions-owner-follows": "PASS",
+    "sessions-other-user-isolated": "PASS",
+    "sessions-owner-server-channel": "PASS",
+    "sessions-after-restart": "PASS",
 }
 
 

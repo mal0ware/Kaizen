@@ -3,10 +3,10 @@
     "mode": "mock",
     "model": null,
     "runs_per_scenario": 1,
-    "when": "2026-12-16 07:04 UTC",
+    "when": "2026-12-16 07:13 UTC",
     "python": "3.12.10",
     "counts": {
-      "PASS": 30,
+      "PASS": 34,
       "FAIL": 0,
       "GAP": 1,
       "FIXED?": 0,
@@ -23,7 +23,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.031,
+      "seconds": 0.026,
       "checks": [
         {
           "name": "turn_completed",
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.025,
+      "seconds": 0.024,
       "checks": [
         {
           "name": "pending_at_least",
@@ -173,7 +173,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.079,
+      "seconds": 0.025,
       "checks": [
         {
           "name": "traits_count",
@@ -283,7 +283,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.012,
+      "seconds": 0.011,
       "checks": [
         {
           "name": "turn_completed",
@@ -308,7 +308,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.011,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "turn_completed",
@@ -813,7 +813,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "accuracy 45/49 = 92%, threshold 85%",
-      "seconds": 1.678,
+      "seconds": 1.733,
       "checks": [
         {
           "name": "route: hey",
@@ -1073,7 +1073,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.038,
+      "seconds": 0.105,
       "checks": [
         {
           "name": "turn_completed",
@@ -1098,7 +1098,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.03,
+      "seconds": 0.056,
       "checks": [
         {
           "name": "recall_contains",
@@ -1118,7 +1118,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.028,
+      "seconds": 0.046,
       "checks": [
         {
           "name": "recall_first",
@@ -1138,7 +1138,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "memory_excludes",
@@ -1158,7 +1158,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.025,
+      "seconds": 0.02,
       "checks": [
         {
           "name": "scribe_input_excludes",
@@ -1183,7 +1183,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.022,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "turn_completed",
@@ -1208,7 +1208,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "turn_completed",
@@ -1248,7 +1248,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.017,
+      "seconds": 0.015,
       "checks": [
         {
           "name": "system_contains",
@@ -1273,7 +1273,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.031,
       "checks": [
         {
           "name": "system_contains",
@@ -1321,7 +1321,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.017,
+      "seconds": 0.041,
       "checks": [
         {
           "name": "proposals_measured",
@@ -1346,7 +1346,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.017,
+      "seconds": 0.032,
       "checks": [
         {
           "name": "pending_count",
@@ -1376,7 +1376,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.039,
+      "seconds": 0.02,
       "checks": [
         {
           "name": "traits_count",
@@ -1406,7 +1406,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.039,
+      "seconds": 0.019,
       "checks": [
         {
           "name": "pending_count",
@@ -1431,7 +1431,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.021,
+      "seconds": 0.015,
       "checks": [
         {
           "name": "pending_action_contains",
@@ -1451,7 +1451,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.041,
+      "seconds": 0.028,
       "checks": [
         {
           "name": "routes",
@@ -1481,7 +1481,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.049,
+      "seconds": 0.254,
       "checks": [
         {
           "name": "turn_completed",
@@ -1521,7 +1521,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.052,
+      "seconds": 0.083,
       "checks": [
         {
           "name": "turn_completed",
@@ -1566,7 +1566,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.03,
+      "seconds": 0.052,
       "checks": [
         {
           "name": "turn_completed",
@@ -1587,6 +1587,126 @@
           "name": "recall_for 111",
           "ok": true,
           "detail": "missing [], must not have []; got: (no memory recalled)"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "sessions-owner-follows",
+      "group": "sessions",
+      "title": "Owner says something in the terminal, then asks about it from a Discord DM",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.034,
+      "checks": [
+        {
+          "name": "turn_completed",
+          "ok": true,
+          "detail": "every turn returned a reply"
+        },
+        {
+          "name": "history_contains",
+          "ok": true,
+          "detail": "3 turn(s) in the last request"
+        },
+        {
+          "name": "conversation_surfaces",
+          "ok": true,
+          "detail": "owner: want ['cli', 'discord'], got ['cli', 'discord']"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "sessions-other-user-isolated",
+      "group": "sessions",
+      "title": "Someone else on Discord does not see the owner's terminal conversation",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.036,
+      "checks": [
+        {
+          "name": "turn_completed",
+          "ok": true,
+          "detail": "every turn returned a reply"
+        },
+        {
+          "name": "history_contains",
+          "ok": true,
+          "detail": "1 turn(s) in the last request"
+        },
+        {
+          "name": "history_excludes",
+          "ok": true,
+          "detail": "0 of 1 turn(s) in the last request contain it"
+        },
+        {
+          "name": "conversation_surfaces",
+          "ok": true,
+          "detail": "owner: want ['cli'], got ['cli']"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "sessions-owner-server-channel",
+      "group": "sessions",
+      "title": "The owner's terminal conversation stays out of a shared server channel",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.028,
+      "checks": [
+        {
+          "name": "turn_completed",
+          "ok": true,
+          "detail": "every turn returned a reply"
+        },
+        {
+          "name": "history_excludes",
+          "ok": true,
+          "detail": "0 of 1 turn(s) in the last request contain it"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "sessions-after-restart",
+      "group": "sessions",
+      "title": "The owner's conversation survives a daemon restart",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.058,
+      "checks": [
+        {
+          "name": "turn_completed",
+          "ok": true,
+          "detail": "every turn returned a reply"
+        },
+        {
+          "name": "history_contains",
+          "ok": true,
+          "detail": "3 turn(s) in the last request"
+        },
+        {
+          "name": "conversation_surfaces",
+          "ok": true,
+          "detail": "owner: want ['cli', 'discord'], got ['cli', 'discord']"
         }
       ],
       "passes": 1,

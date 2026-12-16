@@ -4,7 +4,9 @@ Two modes, chosen automatically at startup:
 
 - **Client mode** — if a daemon answers at ``KAIZEN_SERVICE_URL`` (default
   ``http://127.0.0.1:8420``), the REPL is a thin HTTP client against the
-  shared brain. Start the daemon with ``python -m kaizen serve``.
+  shared brain. Start the daemon with ``python -m kaizen serve``. The REPL
+  attaches to the owner's conversation, the same one the owner's Discord
+  DMs use (``KAIZEN_OWNER_DISCORD_IDS``), so it picks up where they left off.
 - **Embedded mode** — no daemon reachable: builds the full agent in-process
   (mock + in-memory fallbacks, like always) and says so in one line.
 
@@ -14,6 +16,7 @@ In-session commands (both modes):
     /reject  <id>       reject a proposal
     /traits             show the active learned-voice traits
     /skills             show the active skills
+    /where              which surfaces this conversation has been on
     /help               this list
     exit | quit         leave
 """
@@ -27,6 +30,7 @@ from kaizen.bootstrap import AgentBundle, build_agent
 from kaizen.config import load_settings
 from kaizen.core.models import Message, Role
 from kaizen.curator.apply import apply_approval
+from kaizen.service.sessions import describe_surfaces
 
 if TYPE_CHECKING:
     from kaizen.service.client import ServiceClient
@@ -106,6 +110,9 @@ def _handle_command(line: str, bundle: AgentBundle) -> bool:
             print(f"  - {spec['name']}: {spec['description']}")
         print()
         return True
+    if cmd == "/where":
+        print(describe_surfaces(bundle.session.surfaces) + "\n")
+        return True
     if cmd == "/help":
         print(_HELP)
         return True
@@ -119,14 +126,23 @@ _HELP = (
     "  /held               proposals held back by a failed trial\n"
     "  /traits             show learned-voice traits\n"
     "  /skills             show active skills\n"
+    "  /where              which surfaces this conversation has been on\n"
     "  exit | quit         leave\n"
 )
 
 
-async def handle_remote_command(line: str, client: ServiceClient) -> str | None:
+async def handle_remote_command(
+    line: str, client: ServiceClient, session_id: str | None = None
+) -> str | None:
     """Client-mode twin of ``_handle_command``: same slash commands, over HTTP.
-    Returns the text to print, or ``None`` if ``line`` is not a command."""
+    Returns the text to print, or ``None`` if ``line`` is not a command.
+    ``session_id`` is the attached conversation, needed by ``/where``."""
     cmd, _, arg = line.strip().partition(" ")
+    if cmd == "/where":
+        if session_id is None:
+            return "(no conversation attached)\n"
+        session = await client.get_session(session_id)
+        return describe_surfaces(list(session.get("surfaces", []))) + "\n"
     if cmd == "/proposals":
         pending = await client.proposals()
         if not pending:
@@ -180,12 +196,15 @@ async def _chat_remote(client: ServiceClient) -> None:
     """Client-mode REPL: every turn goes over HTTP to the shared brain."""
     health = await client.health()
     brains = ", ".join(f"{tier}={name}" for tier, name in sorted(health["brains"].items()))
-    session = await client.create_session(surface="cli")
+    session = await client.attach(surface="cli", author_id="local")
     print(
         f"Kaizen CLI (client mode) — daemon at {client.base_url}, brains: {brains}, "
         f"memory: {health['memory']}, skills: {health['skills']}. "
         "Type /help for commands, 'exit' to quit.\n"
     )
+    if session["messages"]:
+        print(f"(picking up the conversation: {len(session['messages'])} earlier messages; "
+              f"{describe_surfaces(session['surfaces'])})\n")
 
     loop = asyncio.get_event_loop()
     try:
@@ -198,11 +217,11 @@ async def _chat_remote(client: ServiceClient) -> None:
             if user.strip().lower() in {"exit", "quit"}:
                 break
             if user.startswith("/"):
-                out = await handle_remote_command(user, client)
+                out = await handle_remote_command(user, client, session["id"])
                 if out is not None:
                     print(out)
                     continue
-            reply = await client.send(session["id"], user, author_id="local")
+            reply = await client.send(session["id"], user, author_id="local", surface="cli")
             print(f"kaizen> {reply['content']}\n")
     finally:
         await client.close()
@@ -246,6 +265,7 @@ async def _chat() -> None:
             break
         if user.startswith("/") and _handle_command(user, bundle):
             continue
+        bundle.session.touch("cli")
         reply = await bundle.loop.handle(
             bundle.session, Message(role=Role.USER, content=user, author_id="local")
         )

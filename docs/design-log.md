@@ -109,3 +109,12 @@ A chronological record of design decisions: what was discussed, what was decided
 - **Storage:** the graph is saved as `identity.json` in the state folder on every change, next to the other self-state, instead of the Postgres tables the ADR describes. Those can come later behind the same `StateStore` methods.
 - **Not built:** automatic resolution (writing style, explicit "this is my alt" cues) and an operator command for linking. The account's platform comes from the session's surface, so a session shared across surfaces will need the platform on each message.
 - Evals: three new `identity` rows (same display name, restart, absent person), all passing in mock mode.
+
+## 2026-12-16: The owner's conversation follows them between surfaces
+
+- Until now the terminal and the Discord bot shared memory, traits and the approval queue through the daemon, but not the conversation: each REPL start opened a new session and Discord kept one session per channel. Moving from the terminal to Discord meant starting over.
+- **Decision:** the daemon resolves a conversation key for each turn. The owner in a private place (the terminal, a Discord DM) always gets the one `owner` conversation. Anyone else in a private place gets their own (`discord:user:<id>`). A server channel keeps one conversation per channel, owner included. Surfaces call `POST /sessions/attach` with who is talking and where; the old `POST /sessions` still works.
+- **Owner mapping is config:** `KAIZEN_OWNER_DISCORD_IDS` lists the owner's Discord ids; the terminal user is the owner unless `KAIZEN_TERMINAL_IS_OWNER=false`. This is deliberately not the identity graph. When that graph links accounts to the operator, it can replace the list.
+- **Why server channels are left out:** private terminal talk should not show up in a public channel because the owner mentioned the bot there. Memory recall is a separate question and is not changed here.
+- Sessions now record their key and every surface that has sent a turn. Both are saved in the existing session snapshots, so the owner conversation survives a daemon restart, and older snapshots load unchanged. `/where` in the REPL and `!where` on Discord list the surfaces.
+- Embedded mode (no daemon) is unchanged: each process keeps its own conversations, so nothing crosses surfaces there.

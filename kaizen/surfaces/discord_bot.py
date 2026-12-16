@@ -5,8 +5,10 @@ Run with: ``python -m kaizen.surfaces.discord_bot`` (needs KAIZEN_DISCORD_TOKEN)
 Two modes, chosen at connect time like the CLI:
 
 - **Client mode** — if the headless daemon answers at ``KAIZEN_SERVICE_URL``,
-  every turn goes over HTTP to the shared brain (one session per channel,
-  stored service-side), so Discord and the CLI literally share context.
+  every turn goes over HTTP to the shared brain, which picks the
+  conversation: the owner's DMs share the owner's conversation with the
+  terminal, other people's DMs get their own, and each server channel gets
+  one per channel (see ``kaizen/service/sessions.py``).
 - **Embedded mode** — no daemon: builds the engine in-process via
   ``build_agent``, exactly as before.
 
@@ -25,6 +27,9 @@ Operator-only commands (DM the bot):
     !traits             show learned-voice traits
     !skills             show active skills
 
+Anywhere the bot answers:
+    !where              which surfaces this conversation has been on
+
 ``discord.py`` is an optional dep (``pip install discord.py``).
 """
 from __future__ import annotations
@@ -41,6 +46,7 @@ from kaizen.core.models import Message, Role, Session
 from kaizen.curator.apply import apply_approval
 from kaizen.realtime.governor import GovernorConfig, InterjectionGovernor
 from kaizen.service.client import ServiceClient, connect
+from kaizen.service.sessions import describe_surfaces
 from kaizen.surfaces.engagement import EngagementContext, should_engage
 
 
@@ -157,6 +163,27 @@ async def handle_dm_command_remote(content: str, remote: ServiceClient) -> str |
     return None
 
 
+async def _remote_session_id(
+    remote: ServiceClient,
+    session_ids: dict[int, str],
+    channel_id: int,
+    author_id: str,
+    private: bool,
+) -> str:
+    """The daemon's session for this channel. A DM channel belongs to one
+    user, so caching by channel id is safe in both cases."""
+    session_id = session_ids.get(channel_id)
+    if session_id is None:
+        session = await remote.attach(
+            surface="discord",
+            author_id=author_id,
+            channel_id=str(channel_id),
+            private=private,
+        )
+        session_id = session_ids[channel_id] = session["id"]
+    return session_id
+
+
 async def remote_turn(
     remote: ServiceClient,
     session_ids: dict[int, str],
@@ -164,15 +191,28 @@ async def remote_turn(
     content: str,
     author_id: str,
     author_name: str | None,
+    private: bool = False,
 ) -> str:
-    """One user turn through the daemon: ensure a service session for this
-    channel, post the message, return the reply text."""
-    session_id = session_ids.get(channel_id)
-    if session_id is None:
-        session = await remote.create_session(surface="discord")
-        session_id = session_ids[channel_id] = session["id"]
-    reply = await remote.send(session_id, content, author_id=author_id, name=author_name)
+    """One user turn through the daemon: attach to the right conversation,
+    post the message, return the reply text. ``private`` is true in DMs."""
+    session_id = await _remote_session_id(remote, session_ids, channel_id, author_id, private)
+    reply = await remote.send(
+        session_id, content, author_id=author_id, name=author_name, surface="discord"
+    )
     return str(reply["content"])
+
+
+async def remote_where(
+    remote: ServiceClient,
+    session_ids: dict[int, str],
+    channel_id: int,
+    author_id: str,
+    private: bool = False,
+) -> str:
+    """``!where`` in client mode."""
+    session_id = await _remote_session_id(remote, session_ids, channel_id, author_id, private)
+    session = await remote.get_session(session_id)
+    return describe_surfaces(list(session.get("surfaces", [])))
 
 
 def run(service_url: str | None = None) -> None:
@@ -263,6 +303,17 @@ def run(service_url: str | None = None) -> None:
         if not content:
             return
 
+        if content.strip() == "!where":
+            if remote is not None:
+                where = await remote_where(
+                    remote, session_ids, message.channel.id, str(message.author.id), is_dm
+                )
+            else:
+                local = sessions.get(message.channel.id)
+                where = describe_surfaces(local.surfaces if local is not None else [])
+            await message.channel.send(where)
+            return
+
         # Operator commands are DM-only — keeps gate access scoped to private chat.
         if is_dm and content.startswith("!"):
             if remote is not None:
@@ -285,12 +336,14 @@ def run(service_url: str | None = None) -> None:
                         content,
                         str(message.author.id),
                         message.author.display_name,
+                        private=is_dm,
                     )
                 else:
                     assert bundle is not None
                     session = sessions.setdefault(
                         message.channel.id, Session(surface="discord")
                     )
+                    session.touch("discord")
                     reply = await bundle.loop.handle(
                         session,
                         Message(

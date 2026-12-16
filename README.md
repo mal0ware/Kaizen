@@ -40,7 +40,7 @@ you> exit
 
 ## What it does
 
-- The core (reasoning, memory, learned traits) has no UI of its own and runs as a daemon (`python -m kaizen serve`). The terminal REPL and the Discord bot attach to it over HTTP, so they share one memory, one set of traits and one approval queue. Each also runs on its own when no daemon is up.
+- The core (reasoning, memory, learned traits) has no UI of its own and runs as a daemon (`python -m kaizen serve`). The terminal REPL and the Discord bot attach to it over HTTP, so they share one memory, one set of traits and one approval queue. Your conversation is shared too: say something in the terminal, then ask about it in a Discord DM, and the recent turns are there. Each also runs on its own when no daemon is up.
 - A scribe extracts facts from your messages into memory, and a curator turns stated preferences into proposals that wait for `/approve`.
 - It routes each message to one of three tiers: a local model through Ollama, a cheap Anthropic model, or a frontier model. A daily spend cap can keep it on the local tier.
 - Likely credentials are redacted before a message is stored or sent to a model.
@@ -84,7 +84,7 @@ python -m kaizen.surfaces.discord_bot   # Discord bot: needs the discord extra a
 
 With no keys and no infrastructure, everything runs on the mock model, and the loop, curator, approval gate and persistence all work.
 
-In the REPL, `/proposals`, `/approve <id>`, `/reject <id>`, `/held`, `/traits` and `/skills` manage what it has learned. In a Discord DM the same commands start with `!`.
+In the REPL, `/proposals`, `/approve <id>`, `/reject <id>`, `/held`, `/traits` and `/skills` manage what it has learned, and `/where` lists the surfaces the current conversation has been on. In a Discord DM the same commands start with `!`.
 
 ## Configure
 
@@ -101,6 +101,8 @@ Set up the local model as well as a paid one. Without it, the local tier is stil
 State (approved traits, skills, instincts, pending proposals and session snapshots) is stored as JSON under `KAIZEN_STATE_DIR` (default `~/.kaizen/state`), so approvals survive restarts. Set it empty to opt out. User facts go to SQLite in the same folder (`memory.sqlite`), or to Postgres when `KAIZEN_DATABASE_URL` is set, which also needs Ollama for embeddings.
 
 Routing uses a small CPU classifier when the `router` extra is installed (`pip install -e ".[router]"`, then `python -m kaizen.orchestration.classifier --fetch` once to download the 130 MB embedding model). Without it, keyword rules decide. `KAIZEN_DAILY_BUDGET_USD` caps estimated paid-model spend per day. `KAIZEN_TIMEZONE` (an IANA name such as `America/New_York`; default: this machine's local time) sets the time zone for time-of-day cues and the budget's day.
+
+To carry a conversation between the terminal and Discord, set `KAIZEN_OWNER_DISCORD_IDS` to your Discord user id (comma separated for more than one). The terminal user is the owner by default (`KAIZEN_TERMINAL_IS_OWNER`). Through the daemon, the owner's terminal turns and Discord DMs go to one conversation, saved with the other state so it survives a restart. Other people get their own conversation per person, and a server channel gets one per channel, so your terminal history never shows up in a public channel.
 
 As a daemon, Kaizen also runs background passes: the scribe re-consolidates sessions, and the curator reviews instincts and turns them into skill proposals, each on its own interval (`KAIZEN_SCRIBE_INTERVAL_SECONDS`, `KAIZEN_CURATOR_INTERVAL_SECONDS`). Those proposals also wait for approval.
 
@@ -127,7 +129,7 @@ python -m kaizen.evals --live qwen2.5:7b-instruct --runs 3   # local tier on Oll
 
 Mock mode runs in CI as its own job. A scenario that documents a known gap prints `GAP` and doesn't fail the run, so the table stays honest without turning CI red. Dated results are in [`evals/results/`](evals/results/).
 
-Mock mode, 2026-12-16, with the `router` extra and its model: 30 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 29 pass, 1 known gap, 3 skipped.
+Mock mode, 2026-12-16, with the `router` extra and its model: 34 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 33 pass, 1 known gap, 3 skipped.
 
 | Group | Pass | Known gap |
 |---|---|---|
@@ -139,6 +141,7 @@ Mock mode, 2026-12-16, with the `router` extra and its model: 30 pass, 1 known g
 | Learning | Trait proposals are measured, held back when they don't help or break an approved trait, and trialled once. "Don't give short answers" keeps its "don't" | |
 | Budget | With a daily cap set, once the cap is spent the router answers locally, says so, and still does after a restart | |
 | Identity | Two Discord users with the same display name stay two people, and each recalls only their own facts. Facts about one user survive a restart and come back only for that user. What a user says about someone absent is kept as that user's view, not as a fact on the absent person | |
+| Sessions | Something the owner says in the terminal is in the turns sent to the model when they ask about it from a Discord DM, also after a daemon restart. Another Discord user, and a server channel, don't get it. | |
 
 Live mode, 2026-12-15, with qwen2.5:7b-instruct as the local model (3 runs each, 8 scenarios): the gate, routing, persona-hint and measured-proposal rows passed 3 of 3. A "short answers, no preamble" trait scored 0.50 before and 0.90 to 0.94 after on the trial probes. Memory recall failed 0 of 3: the scribe's extraction prompt returns `[]` for most plain facts on this model. [`evals/scripts/extraction_check.py`](evals/scripts/extraction_check.py) measures it: the current prompt catches 2 of 8 simple facts and a plainer prompt 5 of 8, on eight made-up messages and one run, too few to pick a prompt with. The larger comparison is below.
 
@@ -176,7 +179,9 @@ Set `KAIZEN_TRIAL_PROPOSALS=true` (with a real local model) and every new trait 
 
 ## Status
 
-Implemented and tested, but not deployed. The `kaizen/` package is about 6,000 lines of Python: the agent loop, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the headless service, and the CLI and Discord surfaces. The test suite has 256 tests: 253 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
+Implemented and tested, but not deployed. The `kaizen/` package is about 7,000 lines of Python: the agent loop, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the identity graph, the headless service, and the CLI and Discord surfaces. The test suite has 274 tests: 271 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
+
+Cross-surface sessions work through the daemon: the owner's conversation follows them between the terminal and Discord DMs, and the eval suite checks it, including after a restart. They do not work in embedded mode (each process keeps its own conversations), and by design the owner's conversation does not follow them into a server channel.
 
 Checked against real services:
 

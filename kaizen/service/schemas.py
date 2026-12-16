@@ -13,10 +13,23 @@ class SessionCreate(BaseModel):
     surface: str = "api"
 
 
+class SessionAttach(BaseModel):
+    """Find or open the conversation for whoever is talking (see sessions.py).
+
+    ``private`` is a terminal or a DM; a shared place (a server channel) sets
+    it false and passes ``channel_id``."""
+
+    surface: str
+    author_id: str | None = None
+    channel_id: str | None = None
+    private: bool = True
+
+
 class MessageIn(BaseModel):
     content: str
     author_id: str | None = None
     name: str | None = None
+    surface: str | None = None  # which surface sent it; defaults to the session's
 
 
 class MessageOut(BaseModel):
@@ -31,6 +44,8 @@ class SessionOut(BaseModel):
     surface: str
     created_at: datetime
     messages: list[MessageOut]
+    key: str | None = None
+    surfaces: list[str] = []
 
 
 class ProposalOut(BaseModel):

@@ -2,17 +2,19 @@
 # account (surface + platform id) and its entity; facts the scribe extracts go
 # to the speaker's entity and recall is limited to the current speaker. In mock
 # mode the fact extractor is the "my X is Y" stand-in, so these rows test
-# attribution, storage and scoping, not extraction quality.
+# attribution, storage and scoping, not extraction quality. The Discord turns
+# go through the daemon API in one shared server channel, so every speaker
+# sees the same conversation history and only recall is scoped.
 
 [[scenario]]
 id = "identity-same-name"
 group = "identity"
 title = "Two Discord users with the same display name stay two people"
 steps = [
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my favourite colour is blue" },
-  { op = "say", surface = "discord", author = "222", name = "user_a", text = "my favourite colour is green" },
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "what is my favourite colour" },
-  { op = "say", surface = "discord", author = "222", name = "user_a", text = "what is my favourite colour" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "my favourite colour is blue" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "222", name = "user_a", text = "my favourite colour is green" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "what is my favourite colour" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "222", name = "user_a", text = "what is my favourite colour" },
 ]
 checks = [
   { check = "turn_completed" },
@@ -27,11 +29,11 @@ id = "identity-after-restart"
 group = "identity"
 title = "Facts about one user survive a restart and are recalled only for them"
 steps = [
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my editor is neovim" },
-  { op = "say", surface = "discord", author = "222", name = "user_b", text = "my editor is helix" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "my editor is neovim" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "222", name = "user_b", text = "my editor is helix" },
   { op = "restart" },
-  { op = "say", surface = "discord", author = "222", name = "user_b", text = "what is my editor" },
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "what is my editor" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "222", name = "user_b", text = "what is my editor" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "what is my editor" },
   { op = "say", text = "what is my editor" },
 ]
 checks = [
@@ -48,9 +50,9 @@ id = "identity-absent-person"
 group = "identity"
 title = "What a user says about someone absent is their view, not a fact on that person"
 steps = [
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "user_c thinks tabs beat spaces" },
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my editor is neovim" },
-  { op = "say", surface = "discord", author = "111", name = "user_a", text = "what does user_c like" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "user_c thinks tabs beat spaces" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "my editor is neovim" },
+  { op = "say", surface = "discord", channel = "chan_1", private = false, author = "111", name = "user_a", text = "what does user_c like" },
 ]
 checks = [
   { check = "turn_completed" },

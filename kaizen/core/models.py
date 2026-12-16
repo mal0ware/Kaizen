@@ -45,16 +45,29 @@ class Message:
 
 @dataclass(slots=True)
 class Session:
-    """A conversation owned by the core. Surfaces attach to it; it outlives them."""
+    """A conversation owned by the core. Surfaces attach to it; it outlives them.
+
+    ``surface`` is the surface that opened it. ``key`` names a conversation
+    that surfaces look up instead of creating (the owner's is ``"owner"``);
+    ``None`` for sessions opened directly by id. ``surfaces`` lists every
+    surface that has sent a turn into it, in first-seen order.
+    """
 
     id: str = field(default_factory=_uid)
     surface: str = "cli"
     messages: list[Message] = field(default_factory=list)
     created_at: datetime = field(default_factory=_now)
+    key: str | None = None
+    surfaces: list[str] = field(default_factory=list)
 
     def add(self, message: Message) -> Message:
         self.messages.append(message)
         return message
+
+    def touch(self, surface: str) -> None:
+        """Record that ``surface`` sent a turn into this conversation."""
+        if surface and surface not in self.surfaces:
+            self.surfaces.append(surface)
 
     def recent(self, n: int = 20) -> list[Message]:
         return self.messages[-n:]
