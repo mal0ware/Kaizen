@@ -1,60 +1,119 @@
 # Kaizen
 
-A personal, always-on, self-improving AI agent.
+[![CI](https://github.com/mal0ware/Kaizen/actions/workflows/ci.yml/badge.svg)](https://github.com/mal0ware/Kaizen/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Kaizen (改善, "continuous improvement") lives on a server, learns from the streams it sees, and gets a little better at *you* every cycle. You reach it from Discord or a terminal, and it keeps one shared understanding across both.
+A personal AI agent that learns your preferences from conversation and asks before it changes itself.
 
-## What it is
+Kaizen (改善, "continuous improvement") is one long-running core that you talk to from a terminal or Discord. When you state a preference, it proposes a change to its own behaviour, and nothing changes until you approve it. It runs today on your own machine and has not been deployed to a server.
 
-- The core is a long-lived engine (reasoning, memory, identity) with no UI of its own, run as a daemon (`python -m kaizen serve`). A Discord gateway and a plain terminal REPL attach to that same brain as thin HTTP clients, and a web pane will follow later. You can move a conversation from Discord to the terminal mid-thought and keep the same session and context. Each surface can also still run fully embedded when no daemon is up.
-- It learns in the background. You don't have to "talk to it to train it": a scribe distills the streams it sees into structured and semantic memory on its own.
-- It keeps a platform-agnostic identity and relationship graph that separates who someone *is* from their *reputation*, meaning what each observer believes about them.
-- It splits work between local and cloud models. Cheap local models do high-volume grunt work and real-time triage, and your Anthropic API key handles hard reasoning. With no paid subscription it falls back to a local model.
-- Simple turns get fast replies. When the stakes are high it switches to deliberate, fact-verified reasoning, and it decides which mode a turn needs.
+## A session
 
-## Stack at a glance
+Real output from `python -m kaizen` on Windows in mock mode (no model, no keys), captured through a pseudo-console on 2026-12-16. The mock model echoes what you type. The proposal, the approval and the trait surviving a restart are the real code paths. The daemon address was pointed at an unused port so the run stayed self-contained.
 
-- Python for orchestration; Rust/C++ for hot paths that profiling has proven. See [ADR 0001](docs/decisions/0001-language-and-performance.md).
-- Postgres + `pgvector` for structured and semantic memory, and Redis for hot state (the same stack as Vixen).
-- A `discord.py` gateway, a plain terminal REPL, and a FastAPI/uvicorn service layer with `httpx` clients.
-- The deployment target is a DigitalOcean Droplet ("Box A"); see the [deploy kit](deploy/) and [runbook](deploy/runbook.md). Where the local models run on GPU is still an open decision (see [architecture](docs/architecture.md#deployment)).
+```text
+$ python -m kaizen
+(no daemon at http://127.0.0.1:8499 — running embedded; start one with `python -m kaizen serve`)
+Kaizen dev CLI — brains: local=mock, memory: sqlite, learning: on, skills: 2. Type /help for commands, 'exit' to quit.
 
-## Running it
+you> I prefer short answers, no preamble
+kaizen> (mock) You said: I prefer short answers, no preamble
 
-```bash
-pip install -e ".[service]"        # FastAPI + uvicorn + httpx
+you> /proposals
+  [b348c2e1] instinct conf=0.40  short answers, no preamble
+           why: Observed 1 time(s) in this session as a stated preference.
 
-python -m kaizen serve             # the daemon: one brain, HTTP API on 127.0.0.1:8420
-python -m kaizen                   # terminal REPL — attaches to the daemon if it's up,
-                                   # otherwise runs embedded (says so in one line)
-python -m kaizen.surfaces.discord_bot   # Discord surface — same attach-or-embed behavior
+you> /approve b348c2e1
+learned trait added: When relevant (answers preamble short): short answers, no preamble.
+
+you> exit
+
+$ python -m kaizen
+(no daemon at http://127.0.0.1:8499 — running embedded; start one with `python -m kaizen serve`)
+Kaizen dev CLI — brains: local=mock, memory: sqlite, learning: on, skills: 2. Type /help for commands, 'exit' to quit.
+
+you> /traits
+  - When relevant (answers preamble short): short answers, no preamble.
+
+you> exit
 ```
 
-With no keys and no infra, everything runs on the mock provider and in-memory
-recall, and the loop, curator, approval gate, and persistence all still work.
+## What it does
 
-Kaizen's own state (approved learned traits, graduated skills, active
-instincts, pending proposals, and session snapshots) is stored as JSON under
-`KAIZEN_STATE_DIR` (default `~/.kaizen/state`). This needs no infra, and
-approvals survive restarts. Set it empty to opt out. User facts go to SQLite
-in the same folder (`memory.sqlite`), or to Postgres + pgvector when
-`KAIZEN_DATABASE_URL` is set.
+- The core (reasoning, memory, learned traits) has no UI of its own and runs as a daemon (`python -m kaizen serve`). The terminal REPL and the Discord bot attach to it over HTTP, so they share one memory, one set of traits and one approval queue. Each also runs on its own when no daemon is up.
+- A scribe extracts facts from your messages into memory, and a curator turns stated preferences into proposals that wait for `/approve`.
+- It routes each message to one of three tiers: a local model through Ollama, a cheap Anthropic model, or a frontier model. A daily spend cap can keep it on the local tier.
+- Likely credentials are redacted before a message is stored or sent to a model.
 
-Routing between the free local model and the paid tiers uses a small CPU
-classifier when the `router` extra is installed (`pip install -e ".[router]"`,
-then `python -m kaizen.orchestration.classifier --fetch` once to download the
-130 MB embedding model). Without it, keyword rules decide. Set
-`KAIZEN_DAILY_BUDGET_USD` to cap estimated paid-model spend per day: once it's
-reached, Kaizen answers locally and says so. `KAIZEN_TIMEZONE` (an IANA name
-such as `America/New_York`; default: this machine's local time) sets the
-operator's time zone for time-of-day cues and the budget's day.
+## Stack
 
-When Kaizen runs as the daemon it also does background passes on top of the
-per-turn ones: the scribe re-consolidates sessions, and the curator reviews
-instincts and graduates them into skill proposals, each on its own interval
-(`KAIZEN_SCRIBE_INTERVAL_SECONDS`, `KAIZEN_CURATOR_INTERVAL_SECONDS`).
-Proposals still only take effect through the approval gate (`/proposals`,
-`/approve` in the CLI; `!proposals`, `!approve` in a Discord DM).
+- Python 3.12 or newer. [ADR 0001](docs/decisions/0001-language-and-performance.md) allows Rust or C++ for hot paths once profiling calls for it; there is none yet.
+- SQLite by default, or Postgres with `pgvector`. Redis is configured but nothing uses it yet.
+- `discord.py`, a plain terminal REPL, and a FastAPI service with `httpx` clients.
+- A [deploy kit](deploy/) and [runbook](deploy/runbook.md) for a DigitalOcean Droplet, not yet run on a real server.
+
+## Install
+
+```bash
+git clone https://github.com/mal0ware/Kaizen.git
+cd Kaizen
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[service]"        # FastAPI, uvicorn, httpx
+```
+
+Add extras for what you want to use, for example `pip install -e ".[service,discord,anthropic]"`:
+
+| Extra | For |
+|---|---|
+| `service` | the daemon, and the clients that attach to it |
+| `local` | a local model through Ollama (also included in `service`) |
+| `anthropic` | the Anthropic API |
+| `discord` | the Discord bot |
+| `router` | the CPU routing classifier |
+| `db` | Postgres and `pgvector` |
+| `dev` | tests, ruff, mypy |
+
+## Run
+
+```bash
+python -m kaizen serve             # the daemon: HTTP API on 127.0.0.1:8420
+python -m kaizen                   # terminal REPL, in a second terminal
+python -m kaizen.surfaces.discord_bot   # Discord bot: needs the discord extra and KAIZEN_DISCORD_TOKEN
+```
+
+With no keys and no infrastructure, everything runs on the mock model, and the loop, curator, approval gate and persistence all work.
+
+In the REPL, `/proposals`, `/approve <id>`, `/reject <id>`, `/held`, `/traits` and `/skills` manage what it has learned. In a Discord DM the same commands start with `!`.
+
+## Configure
+
+Settings are environment variables, also read from a `.env` file in the directory you start from. [`.env.example`](.env.example) lists them.
+
+| To use | Set |
+|---|---|
+| A local model | `KAIZEN_USE_LOCAL_MODEL=true`, with [Ollama](https://ollama.com) running and `KAIZEN_LOCAL_MODEL` pulled (default `qwen2.5:7b`) |
+| The Anthropic API | `KAIZEN_ANTHROPIC_API_KEY`, plus the `anthropic` extra |
+| Claude Code for the frontier tier | `KAIZEN_USE_CLAUDE_CODE_AUTH=true`, with the `claude` command installed and signed in |
+
+Set up the local model as well as a paid one. Without it, the local tier is still the mock, so short messages get an echo back.
+
+State (approved traits, skills, instincts, pending proposals and session snapshots) is stored as JSON under `KAIZEN_STATE_DIR` (default `~/.kaizen/state`), so approvals survive restarts. Set it empty to opt out. User facts go to SQLite in the same folder (`memory.sqlite`), or to Postgres when `KAIZEN_DATABASE_URL` is set, which also needs Ollama for embeddings.
+
+Routing uses a small CPU classifier when the `router` extra is installed (`pip install -e ".[router]"`, then `python -m kaizen.orchestration.classifier --fetch` once to download the 130 MB embedding model). Without it, keyword rules decide. `KAIZEN_DAILY_BUDGET_USD` caps estimated paid-model spend per day. `KAIZEN_TIMEZONE` (an IANA name such as `America/New_York`; default: this machine's local time) sets the time zone for time-of-day cues and the budget's day.
+
+As a daemon, Kaizen also runs background passes: the scribe re-consolidates sessions, and the curator reviews instincts and turns them into skill proposals, each on its own interval (`KAIZEN_SCRIBE_INTERVAL_SECONDS`, `KAIZEN_CURATOR_INTERVAL_SECONDS`). Those proposals also wait for approval.
+
+## Tests
+
+```bash
+pip install -e ".[dev,db,local,discord,anthropic,service]"
+ruff check .
+mypy kaizen
+pytest -q
+```
+
+CI runs these three and the mock-mode evals on every push to `master` and on pull requests.
 
 ## Evals
 
@@ -68,7 +127,7 @@ python -m kaizen.evals --live qwen2.5:7b-instruct --runs 3   # local tier on Oll
 
 Mock mode runs in CI as its own job. A scenario that documents a known gap prints `GAP` and doesn't fail the run, so the table stays honest without turning CI red. Dated results are in [`evals/results/`](evals/results/).
 
-Mock mode, 2026-12-15 (third batch): 27 pass, 1 known gap, 2 live-only rows skipped.
+Mock mode, 2026-12-15 (third batch), with the `router` extra and its model: 27 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 26 pass, 1 known gap, 3 skipped.
 
 | Group | Pass | Known gap |
 |---|---|---|
@@ -107,26 +166,24 @@ Set `KAIZEN_TRIAL_PROPOSALS=true` (with a real local model) and every new trait 
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): the consolidated system design
+- [Architecture](docs/architecture.md): the system design, including parts not built yet
 - [Design log](docs/design-log.md): every decision, what changed, and why
 - [Decisions (ADRs)](docs/decisions/): settled choices, one per file
 - [Design plan](docs/design-plan.md): every component, its method, and how they fit together
+- [Trust model](docs/security/trust-model.md): what the approval gate covers
 - [Upstream evaluation](docs/research/upstream-evaluation.md): the harnesses studied as reference
-
-## Vision
-
-First, get the Box A deployment and local models running as an MVP. Then point Kaizen at its own design problems, with this documentation as its working material, so it takes part in designing itself.
 
 ## Status
 
-Implemented and unit-tested, but not deployed yet. About 4,000 lines of Python cover the agent loop, the provider layer (Anthropic API, Claude Code CLI, local/Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator/skills/safety/persona stack, the headless service (FastAPI internal API + background-cognition scheduler + file-backed self-state), and the CLI + Discord surfaces in both client and embedded modes. The default test suite (239 tests: 236 mock-based, 3 live-infra that skip without env) needs no infrastructure, and the scenario evals above run alongside it. `ruff` and `mypy` pass clean, and CI runs all three.
+Implemented and tested, but not deployed. The `kaizen/` package is about 6,000 lines of Python: the agent loop, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the headless service, and the CLI and Discord surfaces. The test suite has 240 tests: 237 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
 
-It was first verified against real services on 2026-07-14, on a local dev machine, using `tests/test_live_infra.py` (opt-in via env vars):
+Checked against real services:
 
-- Postgres 16 + pgvector (`docker compose up -d`): extension and schema creation, fact insert with 768-dim embeddings, cosine-distance semantic recall ordering.
-- Redis 7: connectivity round-trip. (Redis is config-only for now; no code path uses it yet.)
-- Claude Code CLI provider: one live completion through the local `claude` binary.
+- 2026-07-14, with `tests/test_live_infra.py`: Postgres 16 with pgvector (`docker compose up -d`), a Redis 7 round trip, and one completion through the Claude Code CLI provider.
+- 2026-12-15, with the live evals: the local tier on Ollama (`qwen2.5:7b-instruct`).
 
-Still mock-only or not yet exercised live: the raw Anthropic API provider (no key configured), the Ollama embedder and local-model tier (no Ollama server), the Discord surface against real Discord, and the Box A deployment scripts in `deploy/`.
+Not yet run against the real thing: the Anthropic API provider, the Ollama embedder, the Discord bot, and the scripts in `deploy/`.
+
+Designed but not built: the identity and relationship graph (the data model and store exist in `kaizen/identity/`, but the agent does not use them), world awareness, fact-verified reasoning, and a web client.
 
 Kaizen is a clean reimplementation inspired by existing agent harnesses, and no third-party code is copied. License: [MIT](LICENSE).
