@@ -25,6 +25,7 @@ from kaizen.core.loop import AgentLoop
 from kaizen.core.models import Session
 from kaizen.curator import Curator, Instinct, ProposalQueue
 from kaizen.curator.trial import ProposalTrialer
+from kaizen.identity.attribution import link_owner_accounts
 from kaizen.identity.store import IdentityGraph
 from kaizen.memory.factory import build_memory
 from kaizen.memory.inmemory import InMemoryStore
@@ -73,6 +74,18 @@ def load_identity(state: StateStore) -> IdentityGraph:
     return IdentityGraph.from_dict(state.load_identity(), saver=save)
 
 
+def owner_discord_ids(settings: Settings) -> list[str]:
+    """The owner's Discord ids, when the terminal user is the owner.
+
+    Those accounts are the operator's, so the identity graph links them to the
+    operator entity. If the terminal is not the owner there is no operator
+    entity to link them to, and any earlier owner links are undone.
+    """
+    if not settings.terminal_is_owner:
+        return []
+    return [part.strip() for part in settings.owner_discord_ids.split(",") if part.strip()]
+
+
 def build_agent(settings: Settings | None = None) -> AgentBundle:
     settings = settings or load_settings()
 
@@ -83,6 +96,7 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
     tools.register(EchoTool())
 
     identity = load_identity(state)
+    link_owner_accounts(identity, owner_discord_ids(settings))
     router = build_router(settings, MockProvider())
     scribe = (
         Scribe(router.providers[Tier.LOCAL], memory, identity=identity)

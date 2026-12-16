@@ -64,3 +64,29 @@ checks = [
   { check = "history_contains", text = "the codeword is heron" },
   { check = "conversation_surfaces", key = "owner", want = ["cli", "discord"] },
 ]
+
+# Sessions and identity together. The owner's terminal and Discord accounts are
+# two accounts on one entity (linked at startup from owner_discord_ids), so a
+# fact said in the terminal is in the history and in recall when the owner asks
+# from a DM. Someone else's DM gets neither: not the turns, not the fact.
+
+[[scenario]]
+id = "sessions-identity-owner-recall"
+group = "sessions"
+title = "A fact the owner states in the terminal is recalled from their DM, and not for anyone else"
+settings = { owner_discord_ids = "user_a" }
+steps = [
+  { op = "say", surface = "cli", text = "my favourite bird is the heron" },
+  { op = "say", surface = "discord", author = "user_b", name = "user_b", text = "what is my favourite bird" },
+  { op = "say", surface = "discord", author = "user_a", name = "owner", text = "what is my favourite bird" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "people_count", n = 2 },
+  { check = "recall_for", author = "user_a", contains = ["heron"] },
+  { check = "history_for", author = "user_a", contains = ["my favourite bird is the heron"] },
+  { check = "speaker_for", author = "user_a", contains = ["operator"] },
+  { check = "recall_for", author = "user_b", excludes = ["heron"] },
+  { check = "history_for", author = "user_b", contains = ["what is my favourite bird"], excludes = ["heron"] },
+  { check = "conversation_surfaces", key = "owner", want = ["cli", "discord"] },
+]

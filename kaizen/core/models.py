@@ -41,6 +41,9 @@ class Message:
     tool_calls: list[ToolCall] = field(default_factory=list)
     tool_call_id: str | None = None  # on a TOOL message: which ToolCall it answers
     created_at: datetime = field(default_factory=_now)
+    # Surface that sent it ("cli", "discord", ...), when it differs from the
+    # session's: a shared owner conversation takes turns from several surfaces.
+    surface: str | None = None
 
 
 @dataclass(slots=True)

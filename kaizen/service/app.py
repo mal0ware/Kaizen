@@ -145,7 +145,11 @@ def create_app(
     async def post_message(session_id: str, body: MessageIn) -> MessageOut:
         session = _get_session(session_id)
         message = Message(
-            role=Role.USER, content=body.content, author_id=body.author_id, name=body.name
+            role=Role.USER,
+            content=body.content,
+            author_id=body.author_id,
+            name=body.name,
+            surface=body.surface,
         )
         async with sessions.lock(session_id):
             session.touch(body.surface or session.surface)

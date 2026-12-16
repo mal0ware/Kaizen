@@ -55,7 +55,7 @@ Entity resolution (ongoing background job — "always improving"):
 
 Storage: relational node/edge tables in Postgres (+ pgvector for similarity). A dedicated graph DB is deferred — overkill at this scale.
 
-What runs today (`kaizen/identity/`): the account key is the session's surface plus the message's `author_id`. A new key gets a new entity, and names stay on accounts. The scribe extracts each speaker's turns on their own, writes their facts under `entity:<id>`, and turns facts about someone else into that speaker's belief about an absent entity. The context engine adds a short block about the current speaker and limits recall to their facts; facts stored before this (subject `user`) belong to the operator's terminal account. Link, unlink, merge and unmerge are explicit API calls, logged and reversible. The graph is saved as `identity.json` in the state folder, not in Postgres yet.
+What runs today (`kaizen/identity/`): the account key is the surface the message came from (its own, else the session's) plus the message's `author_id`. The owner's Discord ids from config are linked to the operator's entity at startup. A new key gets a new entity, and names stay on accounts. The scribe extracts each speaker's turns on their own, writes their facts under `entity:<id>`, and turns facts about someone else into that speaker's belief about an absent entity. The context engine adds a short block about the current speaker and limits recall to their facts; facts stored before this (subject `user`) belong to the operator's terminal account. Link, unlink, merge and unmerge are explicit API calls, logged and reversible. The graph is saved as `identity.json` in the state folder, not in Postgres yet.
 
 ## Real-time response & thinking
 

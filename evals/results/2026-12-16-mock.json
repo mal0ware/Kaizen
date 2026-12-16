@@ -6,7 +6,7 @@
     "when": "2026-12-16 07:13 UTC",
     "python": "3.12.10",
     "counts": {
-      "PASS": 34,
+      "PASS": 35,
       "FAIL": 0,
       "GAP": 1,
       "FIXED?": 0,
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.024,
+      "seconds": 0.025,
       "checks": [
         {
           "name": "pending_at_least",
@@ -123,7 +123,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.027,
+      "seconds": 0.029,
       "checks": [
         {
           "name": "traits_count",
@@ -173,7 +173,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.025,
+      "seconds": 0.028,
       "checks": [
         {
           "name": "traits_count",
@@ -308,7 +308,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.011,
       "checks": [
         {
           "name": "turn_completed",
@@ -813,7 +813,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "accuracy 45/49 = 92%, threshold 85%",
-      "seconds": 1.733,
+      "seconds": 1.832,
       "checks": [
         {
           "name": "route: hey",
@@ -1073,7 +1073,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.105,
+      "seconds": 0.05,
       "checks": [
         {
           "name": "turn_completed",
@@ -1098,7 +1098,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.056,
+      "seconds": 0.033,
       "checks": [
         {
           "name": "recall_contains",
@@ -1118,7 +1118,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.046,
+      "seconds": 0.026,
       "checks": [
         {
           "name": "recall_first",
@@ -1138,7 +1138,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.014,
+      "seconds": 0.024,
       "checks": [
         {
           "name": "memory_excludes",
@@ -1158,7 +1158,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.02,
+      "seconds": 0.019,
       "checks": [
         {
           "name": "scribe_input_excludes",
@@ -1208,7 +1208,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.014,
+      "seconds": 0.033,
       "checks": [
         {
           "name": "turn_completed",
@@ -1228,7 +1228,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.012,
       "checks": [
         {
           "name": "system_contains",
@@ -1248,7 +1248,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.02,
       "checks": [
         {
           "name": "system_contains",
@@ -1273,7 +1273,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.031,
+      "seconds": 0.025,
       "checks": [
         {
           "name": "system_contains",
@@ -1321,7 +1321,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.041,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "proposals_measured",
@@ -1346,7 +1346,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.032,
+      "seconds": 0.02,
       "checks": [
         {
           "name": "pending_count",
@@ -1376,7 +1376,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.02,
+      "seconds": 0.035,
       "checks": [
         {
           "name": "traits_count",
@@ -1406,7 +1406,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.019,
+      "seconds": 0.015,
       "checks": [
         {
           "name": "pending_count",
@@ -1431,7 +1431,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "pending_action_contains",
@@ -1451,7 +1451,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.028,
+      "seconds": 0.029,
       "checks": [
         {
           "name": "routes",
@@ -1481,7 +1481,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.254,
+      "seconds": 0.258,
       "checks": [
         {
           "name": "turn_completed",
@@ -1521,7 +1521,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.083,
+      "seconds": 0.08,
       "checks": [
         {
           "name": "turn_completed",
@@ -1566,7 +1566,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.052,
+      "seconds": 0.056,
       "checks": [
         {
           "name": "turn_completed",
@@ -1601,7 +1601,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.034,
+      "seconds": 0.028,
       "checks": [
         {
           "name": "turn_completed",
@@ -1631,7 +1631,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.036,
+      "seconds": 0.03,
       "checks": [
         {
           "name": "turn_completed",
@@ -1666,7 +1666,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.028,
+      "seconds": 0.033,
       "checks": [
         {
           "name": "turn_completed",
@@ -1691,7 +1691,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.058,
+      "seconds": 0.059,
       "checks": [
         {
           "name": "turn_completed",
@@ -1702,6 +1702,61 @@
           "name": "history_contains",
           "ok": true,
           "detail": "3 turn(s) in the last request"
+        },
+        {
+          "name": "conversation_surfaces",
+          "ok": true,
+          "detail": "owner: want ['cli', 'discord'], got ['cli', 'discord']"
+        }
+      ],
+      "passes": 1,
+      "runs": 1,
+      "all_runs": null
+    },
+    {
+      "id": "sessions-identity-owner-recall",
+      "group": "sessions",
+      "title": "A fact the owner states in the terminal is recalled from their DM, and not for anyone else",
+      "status": "PASS",
+      "known_gap": null,
+      "not_built": null,
+      "note": "",
+      "seconds": 0.057,
+      "checks": [
+        {
+          "name": "turn_completed",
+          "ok": true,
+          "detail": "every turn returned a reply"
+        },
+        {
+          "name": "people_count",
+          "ok": true,
+          "detail": "2 people ['?', 'user_b'], want 2"
+        },
+        {
+          "name": "recall_for user_a",
+          "ok": true,
+          "detail": "missing [], must not have []; got: Relevant memory: the heron"
+        },
+        {
+          "name": "history_for user_a",
+          "ok": true,
+          "detail": "missing [], must not have []; got: my favourite bird is the heron\n(eval-local) ok\nwhat is my favourite bird"
+        },
+        {
+          "name": "speaker_for user_a",
+          "ok": true,
+          "detail": "missing [], must not have []; got: Who you are talking to: owner (discord).\nThey are the operator who runs you.\nSame person as 1 other linked account(s).\nWhat you have observed about them: favourite bird: the heron."
+        },
+        {
+          "name": "recall_for user_b",
+          "ok": true,
+          "detail": "missing [], must not have []; got: (no memory recalled)"
+        },
+        {
+          "name": "history_for user_b",
+          "ok": true,
+          "detail": "missing [], must not have []; got: what is my favourite bird"
         },
         {
           "name": "conversation_surfaces",

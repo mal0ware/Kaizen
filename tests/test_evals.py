@@ -57,6 +57,7 @@ BASELINE = {
     "sessions-other-user-isolated": "PASS",
     "sessions-owner-server-channel": "PASS",
     "sessions-after-restart": "PASS",
+    "sessions-identity-owner-recall": "PASS",
 }
 
 

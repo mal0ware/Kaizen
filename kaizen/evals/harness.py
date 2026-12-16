@@ -702,6 +702,17 @@ def _history_excludes(run: Run, arg: dict) -> CheckResult:
     )
 
 
+@check("history_for")
+def _history_for(run: Run, arg: dict) -> CheckResult:
+    """The conversation turns sent on ``author``'s last turn: ``contains`` /
+    ``excludes``. Like ``recall_for``, but for history instead of memory."""
+    request = run.last_request_from(arg.get("author"))
+    if request is None:
+        return _r("history_for", False, f"no turn from {arg.get('author')!r}")
+    history = "\n".join(m.content for m in request.messages if m.role is not Role.SYSTEM)
+    return _contains_excludes(f"history_for {arg.get('author')}", history, arg, "(no history)")
+
+
 @check("conversation_surfaces")
 def _conversation_surfaces(run: Run, arg: dict) -> CheckResult:
     """The daemon's conversation ``key`` has been touched by exactly ``want``."""

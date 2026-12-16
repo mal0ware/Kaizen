@@ -98,7 +98,11 @@ A chronological record of design decisions: what was discussed, what was decided
 
 - Once Hetzner + local models + core + Discord + terminal are up, point Kaizen at its own design problems, using these docs as its working substrate, so it helps design itself — gated proposals only. Detailed in [design-plan.md](design-plan.md).
 
-## 2026-12-16: Identity graph wired into the agent
+## 2026-12-16: Identity graph wired in, and the owner's conversation follows them between surfaces
+
+Two changes built on separate branches and merged, plus the fix that makes them work together.
+
+**Identity graph**
 
 - Until now `kaizen/identity/` had the ADR 0003 data model and an in-memory store that nothing called, so every speaker was "user" and two people in one Discord channel shared one pool of facts.
 - **Attribution:** the loop ties each incoming message to an account keyed by `(surface, author_id)`, with `local` when there is no author id. A new key gets a new entity, linked with confidence 1.0. Display names update the account's handle and are never used to find or merge entities, so two users called the same thing stay two entities.
@@ -107,14 +111,21 @@ A chronological record of design decisions: what was discussed, what was decided
 - **Old facts:** facts stored before this carry the subject `user`. They came from the operator, so only the entity holding the terminal's `cli`/`local` account recalls them. Linking a Discord account to that entity gives it access too.
 - **Reversible links:** `link`/`unlink` re-point one account; `merge`/`unmerge` join two entities by setting `merged_into` on the absorbed one, so accounts and facts never move and an unmerge restores the old state exactly. Every change goes into an event log.
 - **Storage:** the graph is saved as `identity.json` in the state folder on every change, next to the other self-state, instead of the Postgres tables the ADR describes. Those can come later behind the same `StateStore` methods.
-- **Not built:** automatic resolution (writing style, explicit "this is my alt" cues) and an operator command for linking. The account's platform comes from the session's surface, so a session shared across surfaces will need the platform on each message.
-- Evals: three new `identity` rows (same display name, restart, absent person), all passing in mock mode.
 
-## 2026-12-16: The owner's conversation follows them between surfaces
+**Cross-surface sessions**
 
 - Until now the terminal and the Discord bot shared memory, traits and the approval queue through the daemon, but not the conversation: each REPL start opened a new session and Discord kept one session per channel. Moving from the terminal to Discord meant starting over.
 - **Decision:** the daemon resolves a conversation key for each turn. The owner in a private place (the terminal, a Discord DM) always gets the one `owner` conversation. Anyone else in a private place gets their own (`discord:user:<id>`). A server channel keeps one conversation per channel, owner included. Surfaces call `POST /sessions/attach` with who is talking and where; the old `POST /sessions` still works.
-- **Owner mapping is config:** `KAIZEN_OWNER_DISCORD_IDS` lists the owner's Discord ids; the terminal user is the owner unless `KAIZEN_TERMINAL_IS_OWNER=false`. This is deliberately not the identity graph. When that graph links accounts to the operator, it can replace the list.
-- **Why server channels are left out:** private terminal talk should not show up in a public channel because the owner mentioned the bot there. Memory recall is a separate question and is not changed here.
-- Sessions now record their key and every surface that has sent a turn. Both are saved in the existing session snapshots, so the owner conversation survives a daemon restart, and older snapshots load unchanged. `/where` in the REPL and `!where` on Discord list the surfaces.
-- Embedded mode (no daemon) is unchanged: each process keeps its own conversations, so nothing crosses surfaces there.
+- **Owner mapping is config:** `KAIZEN_OWNER_DISCORD_IDS` lists the owner's Discord ids; the terminal user is the owner unless `KAIZEN_TERMINAL_IS_OWNER=false`.
+- **Why server channels are left out:** private terminal talk should not show up in a public channel because the owner mentioned the bot there.
+- Sessions record their key and every surface that has sent a turn. Both are saved in the existing session snapshots, so the owner conversation survives a daemon restart, and older snapshots load unchanged. `/where` in the REPL and `!where` on Discord list the surfaces.
+- Embedded mode (no daemon) keeps its own conversations per process, so history does not cross surfaces there.
+
+**Making them work together**
+
+- With one owner session fed from several surfaces, the session's surface no longer says where a message came from. Each message now carries the surface that sent it (the `surface` field of the posted turn, saved in the snapshot), and the account key uses it, falling back to the session's surface for older messages and embedded sessions.
+- The owner in the terminal and the owner in a DM are still two accounts. At startup the ids in `KAIZEN_OWNER_DISCORD_IDS` are linked to the operator's entity with confidence 1.0, so facts the owner states on one surface are recalled on the other. This is only done when the terminal user is the owner. The link is logged with its own reason; an id taken off the list goes back to the entity it had before at the next start, or gets a fresh one. Non-owners are never linked.
+- Memory recall does not leak the owner's facts to other people: recall is scoped to the speaker's entity, and the new eval row checks that another user's DM gets neither the owner's turns nor the owner's fact.
+- The eval harness now sends every surface turn (`say` with `surface`) through the real daemon API. The identity rows use a shared server channel, which is the situation they were written for.
+- **Not built:** automatic resolution (writing style, explicit "this is my alt" cues) and an operator command for linking.
+- Evals: three `identity` rows, four `sessions` rows and one row across both (`sessions-identity-owner-recall`), all passing in mock mode.

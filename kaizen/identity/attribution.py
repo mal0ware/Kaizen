@@ -1,7 +1,8 @@
 """Who said this? Attribute a message to an account and entity, and say so in the prompt.
 
-The account key is ``(platform, platform_id)``: the platform is the session's
-surface ("cli", "discord", "api", ...) and the platform id is the message's
+The account key is ``(platform, platform_id)``: the platform is the surface
+the message came from (its own ``surface``, else the session's: "cli",
+"discord", "api", ...) and the platform id is the message's
 ``author_id`` (a Discord snowflake, "local" for the terminal). A message with no
 author id counts as the platform's default speaker, ``"local"``.
 
@@ -14,6 +15,7 @@ recalls them.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from kaizen.core.models import Message, Session
@@ -27,6 +29,8 @@ SELF_SUBJECTS = frozenset({"user", "the user", "me", "i", "myself", "speaker"})
 SPEAKER_BLOCK_PREFIX = "Who you are talking to:"
 MAX_PROFILE_FACTS = 5
 MAX_BELIEFS = 5
+OWNER_LINK_REASON = "owner Discord id (KAIZEN_OWNER_DISCORD_IDS)"
+OWNER_UNLINK_REASON = "no longer an owner Discord id"
 
 
 @dataclass(slots=True)
@@ -37,8 +41,13 @@ class Speaker:
 
 
 def account_key(session: Session, message: Message) -> tuple[str, str]:
-    """The ``(platform, platform_id)`` a message came from."""
-    return session.surface or "unknown", message.author_id or DEFAULT_PLATFORM_ID
+    """The ``(platform, platform_id)`` a message came from.
+
+    A shared owner conversation takes turns from several surfaces, so the
+    message's own surface wins over the session's.
+    """
+    platform = message.surface or session.surface or "unknown"
+    return platform, message.author_id or DEFAULT_PLATFORM_ID
 
 
 def attribute(graph: IdentityGraph, session: Session, message: Message) -> Speaker:
@@ -48,6 +57,45 @@ def attribute(graph: IdentityGraph, session: Session, message: Message) -> Speak
     assert account.entity_id is not None  # observe always links
     own = graph.entities[account.entity_id]
     return Speaker(account=account, own=own, entity=graph.canonical(own.id))
+
+
+def link_owner_accounts(graph: IdentityGraph, discord_ids: Iterable[str]) -> None:
+    """Link the owner's Discord accounts to the operator's entity.
+
+    The operator is whoever holds the terminal's ``cli``/``local`` account.
+    Each listed Discord id is linked to that entity with confidence 1.0, so
+    what the owner says on one surface is recalled on the other. Run at
+    startup; it changes nothing when the graph already matches. A link made
+    here for an id that is no longer listed is undone: the account goes back
+    to the entity it had before, or to a fresh one.
+    """
+    wanted = {pid for pid in discord_ids if pid}
+    for account in list(graph.accounts.values()):
+        if account.platform != "discord" or account.platform_id in wanted:
+            continue
+        last = next(
+            (ev for ev in reversed(graph.events)
+             if ev.subject_id == account.id and ev.action in ("link", "unlink")),
+            None,
+        )
+        if last is None or last.action != "link" or last.reason != OWNER_LINK_REASON:
+            continue
+        if last.from_id is not None and last.from_id in graph.entities:
+            graph.link(account, graph.entities[last.from_id], 1.0, OWNER_UNLINK_REASON)
+        else:
+            graph.unlink(account, OWNER_UNLINK_REASON)
+    if not wanted:
+        return
+    operator_account = graph.observe(*OPERATOR_ACCOUNT)
+    assert operator_account.entity_id is not None  # observe always links
+    operator = graph.canonical(operator_account.entity_id)
+    for pid in sorted(wanted):
+        found = graph.find_account("discord", pid)
+        if found is not None and found.entity_id is not None:
+            if graph.canonical(found.entity_id).id == operator.id:
+                continue
+        account = found or Account(platform="discord", platform_id=pid)
+        graph.link(account, operator, 1.0, OWNER_LINK_REASON)
 
 
 def is_operator(graph: IdentityGraph, entity: Entity) -> bool:

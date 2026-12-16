@@ -6,7 +6,13 @@ import pytest
 from kaizen.bootstrap import load_identity
 from kaizen.core.context import ContextEngine
 from kaizen.core.models import Message, Role, Session
-from kaizen.identity.attribution import SPEAKER_BLOCK_PREFIX, attribute, recall_subjects
+from kaizen.identity.attribution import (
+    SPEAKER_BLOCK_PREFIX,
+    account_key,
+    attribute,
+    link_owner_accounts,
+    recall_subjects,
+)
 from kaizen.identity.models import Account, Belief, Entity
 from kaizen.identity.store import IdentityGraph
 from kaizen.memory.base import Fact
@@ -15,6 +21,7 @@ from kaizen.memory.scribe import Scribe
 from kaizen.memory.sqlite import SQLiteMemoryStore
 from kaizen.providers.base import CompletionRequest, CompletionResponse, Tier
 from kaizen.state import FileStateStore, InMemoryStateStore
+from kaizen.state.serde import session_from_dict, session_to_dict
 
 
 def test_multiple_accounts_resolve_to_one_entity():
@@ -216,3 +223,62 @@ async def test_scribe_splits_a_shared_session_by_speaker_and_context_scopes_reca
     system = "\n".join(m.content for m in built if m.role is Role.SYSTEM)
     assert SPEAKER_BLOCK_PREFIX in system
     assert "green" in system and "blue" not in system
+
+
+def test_the_message_surface_wins_over_the_session_surface():
+    owner = Session(surface="cli", key="owner")
+    from_dm = Message(role=Role.USER, content="hi", author_id="999", surface="discord")
+    from_terminal = Message(role=Role.USER, content="hi", author_id="local")
+    assert account_key(owner, from_dm) == ("discord", "999")
+    assert account_key(owner, from_terminal) == ("cli", "local")
+
+
+def test_the_message_surface_survives_a_session_snapshot():
+    session = Session(surface="cli", key="owner")
+    session.add(Message(role=Role.USER, content="hi", author_id="999", surface="discord"))
+    session.add(Message(role=Role.USER, content="old"))
+    restored = session_from_dict(json.loads(json.dumps(session_to_dict(session))))
+    assert [m.surface for m in restored.messages] == ["discord", None]
+
+
+def test_owner_discord_ids_link_to_the_operator_and_unlink_when_removed():
+    g = IdentityGraph()
+    stranger = g.observe("discord", "222", "someone")
+    earlier = g.observe("discord", "999", "owner")  # seen before it was configured
+    earlier_entity = earlier.entity_id
+
+    link_owner_accounts(g, ["999", "123"])
+    operator = g.resolve("cli", "local")
+    assert operator is not None
+    assert g.resolve("discord", "999") is operator
+    assert g.resolve("discord", "123") is operator  # linked before it is ever seen
+    assert g.resolve("discord", "222") is not operator
+    assert g.find_account("discord", "999").link_confidence == 1.0
+    assert "user" in recall_subjects(g, g.resolve("discord", "999"))  # the operator's old facts
+
+    events = len(g.events)
+    link_owner_accounts(g, ["999", "123"])  # startup again: nothing changes
+    assert len(g.events) == events
+
+    link_owner_accounts(g, ["123"])  # 999 removed from the config
+    assert g.find_account("discord", "999").entity_id == earlier_entity
+    assert g.resolve("discord", "123") is operator
+    assert g.resolve("discord", "222") is g.entities[stranger.entity_id]
+
+    link_owner_accounts(g, [])  # owner ids cleared: 123 gets an entity of its own
+    assert g.resolve("discord", "123") is not operator
+
+
+def test_build_agent_links_the_owner_discord_ids(tmp_path):
+    from kaizen.bootstrap import build_agent
+    from kaizen.config import Settings
+
+    settings = Settings(
+        state_dir=str(tmp_path), anthropic_api_key=None, use_claude_code_auth=False,
+        use_local_model=False, database_url=None, redis_url=None,
+        owner_discord_ids="999",
+    )
+    bundle = build_agent(settings)
+    assert bundle.identity.resolve("discord", "999") is bundle.identity.resolve("cli", "local")
+    off = build_agent(settings.model_copy(update={"terminal_is_owner": False}))
+    assert off.identity.resolve("discord", "999") is not off.identity.resolve("cli", "local")
