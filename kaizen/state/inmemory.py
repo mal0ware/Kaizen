@@ -5,6 +5,7 @@ that persists in tests is guaranteed JSON-serializable in production too.
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from kaizen.core.models import Session
@@ -19,6 +20,7 @@ class InMemoryStateStore:
 
     def __init__(self) -> None:
         self._data: dict[str, list[Any]] = {}
+        self._identity: dict[str, Any] = {}
 
     def load_traits(self) -> list[str]:
         return list(self._data.get("traits", []))
@@ -49,3 +51,10 @@ class InMemoryStateStore:
 
     def save_sessions(self, sessions: list[Session]) -> None:
         self._data["sessions"] = [serde.session_to_dict(s) for s in sessions]
+
+    def load_identity(self) -> dict[str, Any]:
+        return json.loads(json.dumps(self._identity))
+
+    def save_identity(self, graph: dict[str, Any]) -> None:
+        # Round-trip through JSON so anything saved here would also save to disk.
+        self._identity = json.loads(json.dumps(graph))

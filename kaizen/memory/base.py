@@ -5,6 +5,7 @@ so individual facts update in place, decay, and resolve conflicts by recency.
 """
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Protocol, runtime_checkable
@@ -30,4 +31,9 @@ class MemoryStore(Protocol):
     name: str
 
     async def add_fact(self, fact: Fact) -> None: ...
-    async def search(self, query: str, k: int = 5) -> list[Fact]: ...
+    async def search(
+        self, query: str, k: int = 5, subjects: Collection[str] | None = None
+    ) -> list[Fact]:
+        """Facts relevant to ``query``. With ``subjects``, only facts whose
+        subject is in it (how recall stays scoped to the current speaker)."""
+        ...

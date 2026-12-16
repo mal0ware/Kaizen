@@ -31,9 +31,10 @@ from typing import Any, Callable
 
 from kaizen.bootstrap import AgentBundle, build_agent
 from kaizen.config import Settings
-from kaizen.core.models import Message, Role, ToolCall
+from kaizen.core.models import Message, Role, Session, ToolCall
 from kaizen.curator.apply import apply_approval
 from kaizen.curator.trial import DEFAULT_PROBES, ProposalTrialer
+from kaizen.identity.attribution import SPEAKER_BLOCK_PREFIX
 from kaizen.memory.scribe import EXTRACTION_PROMPT, Scribe
 from kaizen.orchestration import classifier
 from kaizen.orchestration.router import Router, classify, triage
@@ -54,14 +55,19 @@ class Status(str, Enum):
 
 
 _FACT_RE = re.compile(r"\bmy ([a-z' ]{2,30}?) is ([^.,!?\n]+)", re.IGNORECASE)
+# "<name> thinks|likes|says <value>" is a fact about someone else. The name must
+# hold an underscore (the neutral test names: user_c) so ordinary chat in other
+# scenarios never matches.
+_OTHER_RE = re.compile(r"\b([a-z]+_[a-z0-9_]+) (thinks|likes|says) ([^.,!?\n]+)", re.IGNORECASE)
 
 
 class EvalProvider:
     """Deterministic stand-in for one tier.
 
     - Scribe requests (system prompt = the extraction prompt) get a JSON fact
-      list built from ``my <attribute> is <value>`` phrases, so the memory
-      plumbing can be tested without a model. This checks storage and recall,
+      list built from ``my <attribute> is <value>`` phrases (subject "user")
+      and ``user_x thinks|likes|says <value>`` phrases (subject "user_x"), so
+      the memory and identity plumbing can be tested without a model. This checks storage and recall,
       not extraction quality; live mode checks the real extractor.
     - ``tool_rules`` emit a tool call when the last user message contains a
       trigger (once per user turn).
@@ -141,6 +147,10 @@ class EvalProvider:
         facts = [
             {"subject": "user", "attribute": attr.strip(), "value": value.strip()}
             for attr, value in _FACT_RE.findall(transcript)
+        ]
+        facts += [
+            {"subject": name, "attribute": verb.lower(), "value": value.strip()}
+            for name, verb, value in _OTHER_RE.findall(transcript)
         ]
         return json.dumps(facts)
 
@@ -270,6 +280,7 @@ class Run:
         self.turn_errors: list[str] = []
         self.replies: list[Message] = []
         self.restarts = 0
+        self.sessions: dict[str, Session] = {}  # extra sessions by surface ("discord", ...)
         self.bundle = self._build()
 
     # -- wiring ---------------------------------------------------------------
@@ -319,7 +330,7 @@ class Run:
         loop.background_cognition = False  # deterministic: learning completes per turn
         local = providers.get(Tier.LOCAL) or next(iter(providers.values()))
         if loop.scribe is not None:
-            loop.scribe = Scribe(local, loop.context.memory)
+            loop.scribe = Scribe(local, loop.context.memory, identity=bundle.identity)
         if loop.trialer is not None:
             loop.trialer = ProposalTrialer(local, bundle.learned_traits)
         for name in self.scenario.tools:
@@ -331,16 +342,26 @@ class Run:
     async def step(self, step: dict) -> None:
         op = step["op"]
         if op == "say":
-            msg = Message(role=Role.USER, content=step["text"])
+            # ``author`` / ``name`` are the platform id and display name;
+            # ``surface`` picks a session on that surface (one per surface,
+            # like a Discord channel). Without them it is the terminal operator.
+            msg = Message(
+                role=Role.USER, content=step["text"],
+                author_id=step.get("author"), name=step.get("name"),
+            )
             if "at" in step:
                 msg.created_at = datetime.fromisoformat(step["at"].replace("Z", "+00:00"))
+            session = self.bundle.session
+            if "surface" in step:
+                session = self.sessions.setdefault(step["surface"], Session(surface=step["surface"]))
             try:
-                reply = await self.bundle.loop.handle(self.bundle.session, msg)
+                reply = await self.bundle.loop.handle(session, msg)
                 self.replies.append(reply)
             except Exception as exc:  # recorded, checked by turn_completed
                 self.turn_errors.append(f"{type(exc).__name__}: {exc}")
         elif op == "restart":
             self.restarts += 1
+            self.sessions = {}  # conversations end; only persisted state carries over
             self.bundle = self._build()
         elif op == "approve_pending":
             for proposal in list(self.bundle.queue.pending()):
@@ -375,6 +396,14 @@ class Run:
                     return m.content
             return ""
         return ""
+
+    def last_request_from(self, author: str | None) -> CompletionRequest | None:
+        """The last chat request whose newest user message came from ``author``."""
+        for request in reversed(self.chat_requests()):
+            user = next((m for m in reversed(request.messages) if m.role is Role.USER), None)
+            if user is not None and user.author_id == author:
+                return request
+        return None
 
     def last_system(self) -> str:
         for request in reversed(self.chat_requests()):
@@ -513,6 +542,63 @@ def _recall_first(run: Run, arg: dict) -> CheckResult:
         arg["text"].lower() in first.lower(),
         f"first recalled: {first or '(none)'}; full: {body or '(none)'}",
     )
+
+
+def _system_part(request: CompletionRequest | None, prefix: str) -> str:
+    if request is None:
+        return ""
+    return next(
+        (m.content for m in request.messages
+         if m.role is Role.SYSTEM and m.content.startswith(prefix)),
+        "",
+    )
+
+
+def _contains_excludes(name: str, text: str, arg: dict, empty: str) -> CheckResult:
+    lowered = text.lower()
+    missing = [t for t in arg.get("contains", []) if t.lower() not in lowered]
+    leaked = [t for t in arg.get("excludes", []) if t.lower() in lowered]
+    ok = not missing and not leaked
+    detail = f"missing {missing}, must not have {leaked}; got: {text or empty}"
+    return _r(name, ok, detail)
+
+
+@check("recall_for")
+def _recall_for(run: Run, arg: dict) -> CheckResult:
+    """The memory recalled on ``author``'s last turn holds every ``contains``
+    and none of ``excludes``. Checks per-person recall in a shared session."""
+    request = run.last_request_from(arg.get("author"))
+    if request is None:
+        return _r("recall_for", False, f"no turn from {arg.get('author')!r}")
+    recall = _system_part(request, "Relevant memory:")
+    return _contains_excludes(
+        f"recall_for {arg.get('author')}", recall, arg, "(no memory recalled)"
+    )
+
+
+@check("speaker_for")
+def _speaker_for(run: Run, arg: dict) -> CheckResult:
+    """The speaker block on ``author``'s last turn: ``contains`` / ``excludes``."""
+    request = run.last_request_from(arg.get("author"))
+    if request is None:
+        return _r("speaker_for", False, f"no turn from {arg.get('author')!r}")
+    block = _system_part(request, SPEAKER_BLOCK_PREFIX)
+    return _contains_excludes(
+        f"speaker_for {arg.get('author')}", block, arg, "(no speaker block)"
+    )
+
+
+@check("people_count")
+def _people_count(run: Run, arg: dict) -> CheckResult:
+    """Distinct people (canonical entities with an account) in the identity
+    graph, read back from disk so the count is what survives a restart."""
+    from kaizen.identity.store import IdentityGraph
+
+    path = run.state_dir / "identity.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    people = IdentityGraph.from_dict(data).people()
+    names = sorted(p.display_name or "?" for p in people)
+    return _r("people_count", len(people) == arg["n"], f"{len(people)} people {names}, want {arg['n']}")
 
 
 @check("scribe_input_excludes")

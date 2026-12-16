@@ -5,6 +5,9 @@ as background tasks, so ambient learning and persona-evolution proposals never
 add latency to the response. Set ``background_cognition=False`` to await them
 inline instead — the headless service does this so every turn's learning is
 complete (and snapshot-able) before the reply goes out.
+
+With an identity graph, every incoming message is attributed to an account
+and entity first (created on first sight), before anything else sees it.
 """
 from __future__ import annotations
 
@@ -14,6 +17,8 @@ import logging
 from kaizen.core.context import ContextEngine
 from kaizen.core.models import Message, Role, Session
 from kaizen.curator.trial import submit as submit_proposal
+from kaizen.identity.attribution import attribute
+from kaizen.identity.store import IdentityGraph
 from kaizen.orchestration.router import Router
 from kaizen.providers.base import CompletionRequest
 from kaizen.safety.redact import redact, scrub_message
@@ -34,6 +39,7 @@ class AgentLoop:
         max_tool_rounds: int = 3,
         background_cognition: bool = True,
         trialer=None,
+        identity: IdentityGraph | None = None,
     ):
         self.router = router
         self.context = context
@@ -44,6 +50,7 @@ class AgentLoop:
         self.max_tool_rounds = max_tool_rounds
         self.background_cognition = background_cognition
         self.trialer = trialer  # optional ProposalTrialer: measure before queueing
+        self.identity = identity  # who said what (ADR 0003); None = everyone is "user"
 
     def _maybe_scribe(self, session: Session) -> None:
         if self.scribe is None:
@@ -140,6 +147,8 @@ class AgentLoop:
         # SHAs, paths and URLs that the conversation needs.
         user_message = scrub_message(user_message, opaque=False)
         session.add(user_message)
+        if self.identity is not None:
+            attribute(self.identity, session, user_message)
         # Off the event loop: the first classifier call loads an ONNX model.
         difficulty = await asyncio.to_thread(self.router.triage, user_message)
         # The cap is checked once per turn: a turn already on a paid tier may

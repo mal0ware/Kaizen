@@ -2,13 +2,14 @@
 
 Distinct from :class:`~kaizen.memory.base.MemoryStore` (facts about the user):
 this store holds the agent's own evolved state — approved learned traits,
-active instincts, graduated skills, the approval gate's pending queue, and
-session snapshots. Synchronous on purpose: every payload is small, and the
-callers (gate decisions, approval application) are already fast paths.
+active instincts, graduated skills, the approval gate's pending queue,
+session snapshots, and the identity graph (who Kaizen has met). Synchronous
+on purpose: every payload is small, and the callers (gate decisions,
+approval application) are already fast paths.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from kaizen.core.models import Session
@@ -31,3 +32,5 @@ class StateStore(Protocol):
     def save_pending(self, proposals: list[Proposal]) -> None: ...
     def load_sessions(self) -> list[Session]: ...
     def save_sessions(self, sessions: list[Session]) -> None: ...
+    def load_identity(self) -> dict[str, Any]: ...
+    def save_identity(self, graph: dict[str, Any]) -> None: ...
