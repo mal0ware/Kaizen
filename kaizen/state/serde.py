@@ -165,6 +165,7 @@ def session_to_dict(session: Session) -> dict[str, Any]:
         "created_at": _dt(session.created_at),
         "key": session.key,
         "surfaces": list(session.surfaces),
+        "shared": session.shared,
     }
 
 
@@ -176,4 +177,6 @@ def session_from_dict(data: dict[str, Any]) -> Session:
         created_at=_parse_dt(data["created_at"]),
         key=data.get("key"),
         surfaces=[str(x) for x in data.get("surfaces", [])],
+        # Older snapshots have no flag; a channel key means a shared place.
+        shared=bool(data.get("shared", ":channel:" in str(data.get("key") or ""))),
     )

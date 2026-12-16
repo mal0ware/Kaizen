@@ -3,7 +3,7 @@
     "mode": "mock",
     "model": null,
     "runs_per_scenario": 1,
-    "when": "2026-12-16 07:13 UTC",
+    "when": "2026-12-16 07:20 UTC",
     "python": "3.12.10",
     "counts": {
       "PASS": 35,
@@ -23,7 +23,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.026,
+      "seconds": 0.032,
       "checks": [
         {
           "name": "turn_completed",
@@ -58,7 +58,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.012,
+      "seconds": 0.015,
       "checks": [
         {
           "name": "turn_completed",
@@ -98,7 +98,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.025,
+      "seconds": 0.03,
       "checks": [
         {
           "name": "pending_at_least",
@@ -283,7 +283,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.011,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "turn_completed",
@@ -308,7 +308,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.011,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "turn_completed",
@@ -813,7 +813,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "accuracy 45/49 = 92%, threshold 85%",
-      "seconds": 1.832,
+      "seconds": 2.0,
       "checks": [
         {
           "name": "route: hey",
@@ -1073,7 +1073,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.05,
+      "seconds": 0.054,
       "checks": [
         {
           "name": "turn_completed",
@@ -1098,7 +1098,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.033,
+      "seconds": 0.039,
       "checks": [
         {
           "name": "recall_contains",
@@ -1118,7 +1118,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.026,
+      "seconds": 0.05,
       "checks": [
         {
           "name": "recall_first",
@@ -1138,7 +1138,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.024,
+      "seconds": 0.025,
       "checks": [
         {
           "name": "memory_excludes",
@@ -1158,7 +1158,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.019,
+      "seconds": 0.049,
       "checks": [
         {
           "name": "scribe_input_excludes",
@@ -1208,7 +1208,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.033,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "turn_completed",
@@ -1228,7 +1228,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.012,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "system_contains",
@@ -1248,7 +1248,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.02,
+      "seconds": 0.014,
       "checks": [
         {
           "name": "system_contains",
@@ -1273,7 +1273,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.025,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "system_contains",
@@ -1321,7 +1321,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.014,
+      "seconds": 0.015,
       "checks": [
         {
           "name": "proposals_measured",
@@ -1346,7 +1346,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.02,
+      "seconds": 0.013,
       "checks": [
         {
           "name": "pending_count",
@@ -1376,7 +1376,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.035,
+      "seconds": 0.019,
       "checks": [
         {
           "name": "traits_count",
@@ -1406,7 +1406,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.015,
+      "seconds": 0.031,
       "checks": [
         {
           "name": "pending_count",
@@ -1431,7 +1431,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.013,
+      "seconds": 0.039,
       "checks": [
         {
           "name": "pending_action_contains",
@@ -1451,7 +1451,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.029,
+      "seconds": 0.043,
       "checks": [
         {
           "name": "routes",
@@ -1481,7 +1481,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.258,
+      "seconds": 0.358,
       "checks": [
         {
           "name": "turn_completed",
@@ -1521,7 +1521,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.08,
+      "seconds": 0.096,
       "checks": [
         {
           "name": "turn_completed",
@@ -1566,7 +1566,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.056,
+      "seconds": 0.053,
       "checks": [
         {
           "name": "turn_completed",
@@ -1601,7 +1601,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.028,
+      "seconds": 0.031,
       "checks": [
         {
           "name": "turn_completed",
@@ -1631,7 +1631,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.03,
+      "seconds": 0.026,
       "checks": [
         {
           "name": "turn_completed",
@@ -1661,12 +1661,12 @@
     {
       "id": "sessions-owner-server-channel",
       "group": "sessions",
-      "title": "The owner's terminal conversation stays out of a shared server channel",
+      "title": "The owner's terminal conversation and facts stay out of a shared server channel",
       "status": "PASS",
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.033,
+      "seconds": 0.04,
       "checks": [
         {
           "name": "turn_completed",
@@ -1674,9 +1674,24 @@
           "detail": "every turn returned a reply"
         },
         {
+          "name": "memory_contains",
+          "ok": true,
+          "detail": "1 stored fact(s) contain it: ['the heron']"
+        },
+        {
           "name": "history_excludes",
           "ok": true,
           "detail": "0 of 1 turn(s) in the last request contain it"
+        },
+        {
+          "name": "recall_for user_a",
+          "ok": true,
+          "detail": "missing [], must not have []; got: (no memory recalled)"
+        },
+        {
+          "name": "speaker_for user_a",
+          "ok": true,
+          "detail": "missing [], must not have []; got: Who you are talking to: owner (discord)."
         }
       ],
       "passes": 1,
@@ -1691,7 +1706,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.059,
+      "seconds": 0.061,
       "checks": [
         {
           "name": "turn_completed",
@@ -1721,7 +1736,7 @@
       "known_gap": null,
       "not_built": null,
       "note": "",
-      "seconds": 0.057,
+      "seconds": 0.061,
       "checks": [
         {
           "name": "turn_completed",

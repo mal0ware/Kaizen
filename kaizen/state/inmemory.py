@@ -58,3 +58,7 @@ class InMemoryStateStore:
     def save_identity(self, graph: dict[str, Any]) -> None:
         # Round-trip through JSON so anything saved here would also save to disk.
         self._identity = json.loads(json.dumps(graph))
+
+    def set_aside_identity(self) -> str | None:
+        self._identity = {}
+        return None

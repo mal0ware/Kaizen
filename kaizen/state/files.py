@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -97,3 +98,12 @@ class FileStateStore:
 
     def save_identity(self, graph: dict[str, Any]) -> None:
         self._save("identity", graph)
+
+    def set_aside_identity(self) -> str | None:
+        path = self._path("identity")
+        if not path.exists():
+            return None
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        aside = path.with_name(f"identity.corrupt-{stamp}.json")
+        os.replace(path, aside)
+        return str(aside)

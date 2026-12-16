@@ -135,7 +135,7 @@ def create_app(
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return _session_out(sessions.attach(key, surface=body.surface))
+        return _session_out(sessions.attach(key, surface=body.surface, shared=not body.private))
 
     @app.get("/sessions/{session_id}", response_model=SessionOut)
     async def get_session(session_id: str) -> SessionOut:

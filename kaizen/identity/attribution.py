@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from kaizen.core.models import Message, Session
-from kaizen.identity.models import Account, Entity
+from kaizen.identity.models import Account, Entity, LinkEvent
 from kaizen.identity.store import IdentityGraph
 
 DEFAULT_PLATFORM_ID = "local"
@@ -59,25 +59,43 @@ def attribute(graph: IdentityGraph, session: Session, message: Message) -> Speak
     return Speaker(account=account, own=own, entity=graph.canonical(own.id))
 
 
+def _last_event(graph: IdentityGraph, subject_id: str, actions: tuple[str, ...]) -> LinkEvent | None:
+    return next(
+        (ev for ev in reversed(graph.events)
+         if ev.subject_id == subject_id and ev.action in actions),
+        None,
+    )
+
+
 def link_owner_accounts(graph: IdentityGraph, discord_ids: Iterable[str]) -> None:
-    """Link the owner's Discord accounts to the operator's entity.
+    """Join the owner's Discord accounts to the operator's entity.
 
     The operator is whoever holds the terminal's ``cli``/``local`` account.
-    Each listed Discord id is linked to that entity with confidence 1.0, so
-    what the owner says on one surface is recalled on the other. Run at
-    startup; it changes nothing when the graph already matches. A link made
-    here for an id that is no longer listed is undone: the account goes back
-    to the entity it had before, or to a fresh one.
+    A listed Discord id seen before gets its entity merged into the
+    operator's with confidence 1.0, so the facts already learned there come
+    along; one not seen yet is linked to the operator directly. Run at
+    startup; it changes nothing when the graph already matches. For an id no
+    longer listed, the next start undoes what was done here (an unmerge, or
+    the account going back to its earlier entity or a fresh one).
     """
     wanted = {pid for pid in discord_ids if pid}
     for account in list(graph.accounts.values()):
         if account.platform != "discord" or account.platform_id in wanted:
             continue
-        last = next(
-            (ev for ev in reversed(graph.events)
-             if ev.subject_id == account.id and ev.action in ("link", "unlink")),
-            None,
-        )
+        entity = graph.entities.get(account.entity_id or "")
+        unmerged = False
+        while entity is not None and entity.merged_into is not None:
+            merged = _last_event(graph, entity.id, ("merge", "unmerge"))
+            if merged is not None and merged.action == "merge" and (
+                merged.reason == OWNER_LINK_REASON
+            ):
+                graph.unmerge(entity, OWNER_UNLINK_REASON)
+                unmerged = True
+                break
+            entity = graph.entities.get(entity.merged_into)
+        if unmerged:
+            continue
+        last = _last_event(graph, account.id, ("link", "unlink"))
         if last is None or last.action != "link" or last.reason != OWNER_LINK_REASON:
             continue
         if last.from_id is not None and last.from_id in graph.entities:
@@ -91,11 +109,11 @@ def link_owner_accounts(graph: IdentityGraph, discord_ids: Iterable[str]) -> Non
     operator = graph.canonical(operator_account.entity_id)
     for pid in sorted(wanted):
         found = graph.find_account("discord", pid)
-        if found is not None and found.entity_id is not None:
-            if graph.canonical(found.entity_id).id == operator.id:
-                continue
-        account = found or Account(platform="discord", platform_id=pid)
-        graph.link(account, operator, 1.0, OWNER_LINK_REASON)
+        if found is None or found.entity_id is None or found.entity_id not in graph.entities:
+            account = found or Account(platform="discord", platform_id=pid)
+            graph.link(account, operator, 1.0, OWNER_LINK_REASON)
+        elif graph.canonical(found.entity_id).id != operator.id:
+            graph.merge(operator, graph.entities[found.entity_id], 1.0, OWNER_LINK_REASON)
 
 
 def is_operator(graph: IdentityGraph, entity: Entity) -> bool:
@@ -105,7 +123,14 @@ def is_operator(graph: IdentityGraph, entity: Entity) -> bool:
 
 
 def recall_subjects(graph: IdentityGraph, entity: Entity) -> list[str]:
-    """Memory-store subjects the speaker may recall: their own facts only."""
+    """Memory-store subjects the speaker may recall: their own facts only.
+
+    Facts stored before entities existed carry the subject ``user`` and no
+    record of who said them: the terminal and the Discord bot both stored
+    theirs that way. They go to the operator only, and the context engine
+    recalls nothing in shared places, so they never reach a server channel.
+    Some of them may have come from other Discord users talking to the bot.
+    """
     subjects = graph.subject_keys(entity.id)
     if is_operator(graph, entity):
         subjects.append(LEGACY_SUBJECT)
@@ -127,14 +152,20 @@ def _name(speaker: Speaker) -> str:
     )
 
 
-def speaker_block(graph: IdentityGraph, speaker: Speaker, text: str) -> str:
+def speaker_block(
+    graph: IdentityGraph, speaker: Speaker, text: str, shared: bool = False
+) -> str:
     """A short prompt block about the current speaker and nobody else.
 
     Holds their name, their platform, up to a few observed facts, and what they
     themselves have said about people they name in ``text``. Other people's
-    opinions of the speaker (their reputation) are left out on purpose.
+    opinions of the speaker (their reputation) are left out on purpose. In a
+    ``shared`` place (a server channel) it holds the name and platform only:
+    whether they run Kaizen, their linked accounts and their facts are private.
     """
     lines = [f"{SPEAKER_BLOCK_PREFIX} {_name(speaker)} ({speaker.account.platform})."]
+    if shared:
+        return lines[0]
     if is_operator(graph, speaker.entity):
         lines.append("They are the operator who runs you.")
     others = len(graph.accounts_of(speaker.entity.id)) - 1

@@ -241,11 +241,12 @@ def test_the_message_surface_survives_a_session_snapshot():
     assert [m.surface for m in restored.messages] == ["discord", None]
 
 
-def test_owner_discord_ids_link_to_the_operator_and_unlink_when_removed():
+def test_owner_discord_ids_join_the_operator_and_come_apart_when_removed():
     g = IdentityGraph()
     stranger = g.observe("discord", "222", "someone")
     earlier = g.observe("discord", "999", "owner")  # seen before it was configured
-    earlier_entity = earlier.entity_id
+    earlier_entity = g.entities[earlier.entity_id]
+    g.record_fact(earlier_entity, "editor", "helix")  # learned while still separate
 
     link_owner_accounts(g, ["999", "123"])
     operator = g.resolve("cli", "local")
@@ -253,20 +254,109 @@ def test_owner_discord_ids_link_to_the_operator_and_unlink_when_removed():
     assert g.resolve("discord", "999") is operator
     assert g.resolve("discord", "123") is operator  # linked before it is ever seen
     assert g.resolve("discord", "222") is not operator
-    assert g.find_account("discord", "999").link_confidence == 1.0
+    assert earlier_entity.merge_confidence == 1.0
+    # the earlier entity's facts come along instead of being stranded
+    assert g.profile(operator.id)["editor"] == "helix"
+    assert earlier_entity.subject_key in recall_subjects(g, operator)
     assert "user" in recall_subjects(g, g.resolve("discord", "999"))  # the operator's old facts
 
     events = len(g.events)
     link_owner_accounts(g, ["999", "123"])  # startup again: nothing changes
     assert len(g.events) == events
 
-    link_owner_accounts(g, ["123"])  # 999 removed from the config
-    assert g.find_account("discord", "999").entity_id == earlier_entity
+    link_owner_accounts(g, ["123"])  # 999 removed from the config: unmerged
+    assert g.resolve("discord", "999") is earlier_entity
+    assert earlier_entity.merged_into is None
+    assert "editor" not in g.profile(operator.id)
     assert g.resolve("discord", "123") is operator
     assert g.resolve("discord", "222") is g.entities[stranger.entity_id]
 
     link_owner_accounts(g, [])  # owner ids cleared: 123 gets an entity of its own
     assert g.resolve("discord", "123") is not operator
+
+
+def test_mentions_made_while_merged_survive_an_unmerge():
+    g = IdentityGraph()
+    a = g.observe("discord", "111", "user_a")
+    b = g.observe("discord", "222", "user_b")
+    ea, eb = g.entities[a.entity_id], g.entities[b.entity_id]
+    g.merge(ea, eb, 0.9)
+    speaker = attribute(g, Session(surface="discord"), Message(
+        role=Role.USER, content="x", author_id="222", name="user_b"))
+    assert speaker.entity is ea and speaker.own is eb
+
+    scribe = Scribe(_SelfFacts(), InMemoryStore(), identity=g)
+    import asyncio
+    asyncio.run(scribe._attach(speaker, Fact("user_c", "likes", "tabs")))  # noqa: SLF001
+    (c,) = [e for e in g.entities.values() if e.display_name == "user_c"]
+    assert c.mentioned_by == eb.id
+
+    g.unmerge(eb)
+    assert g.mentions_by(eb) == [c]
+    assert g.mentions_by(ea) == []
+    assert [x.statement for x in g.beliefs_of(eb, c)] == ["likes: tabs"]
+    assert g.beliefs_of(ea, c) == []
+
+
+def test_shared_places_recall_nothing_private():
+    async def run():
+        g = IdentityGraph()
+        memory = InMemoryStore()
+        operator = g.entities[g.observe("cli", "local").entity_id]
+        g.record_fact(operator, "bird", "heron")
+        await memory.add_fact(Fact(operator.subject_key, "bird", "heron"))
+        await memory.add_fact(Fact("user", "bird", "heron"))  # a legacy fact
+        link_owner_accounts(g, ["999"])
+        engine = ContextEngine(memory, use_persona=False, identity=g)
+        out = {}
+        for shared in (False, True):
+            session = Session(surface="discord", shared=shared)
+            session.add(Message(role=Role.USER, content="what is my bird",
+                                author_id="999", name="owner"))
+            built = await engine.build(session)
+            out[shared] = "\n".join(m.content for m in built if m.role is Role.SYSTEM)
+        return out
+
+    import asyncio
+    out = asyncio.run(run())
+    assert "heron" in out[False] and "operator" in out[False]
+    assert "heron" not in out[True]
+    assert "operator" not in out[True] and "linked" not in out[True]
+    assert f"{SPEAKER_BLOCK_PREFIX} owner (discord)." in out[True]
+
+
+def test_old_snapshots_of_channel_sessions_load_as_shared():
+    channel = session_to_dict(Session(surface="discord", key="discord:channel:1"))
+    dm = session_to_dict(Session(surface="discord", key="discord:user:2"))
+    del channel["shared"], dm["shared"]
+    assert session_from_dict(channel).shared is True
+    assert session_from_dict(dm).shared is False
+
+
+def test_a_corrupt_identity_file_is_set_aside(tmp_path, caplog):
+    (tmp_path / "identity.json").write_text("{not json", encoding="utf-8")
+    state = FileStateStore(tmp_path)
+    graph = load_identity(state)
+    assert graph.accounts == {}
+    assert not (tmp_path / "identity.json").exists()
+    assert list(tmp_path.glob("identity.corrupt-*.json"))
+    assert "identity graph" in caplog.text
+    graph.observe("cli", "local")  # and it saves a fresh one
+    assert load_identity(FileStateStore(tmp_path)).find_account("cli", "local") is not None
+
+
+def test_the_event_log_is_capped_but_keeps_each_latest_change():
+    from kaizen.identity import store
+
+    g = IdentityGraph()
+    first = g.observe("discord", "1")
+    link_owner_accounts(g, ["1"])  # a deliberate change: kept however old
+    for i in range(store.MAX_EVENTS + 50):
+        g.observe("discord", f"x{i}")
+    assert len(g.events) <= store.MAX_EVENTS + 2
+    assert any(ev.subject_id == first.entity_id and ev.action == "merge" for ev in g.events)
+    link_owner_accounts(g, [])  # so it can still be undone
+    assert g.resolve("discord", "1") is not g.resolve("cli", "local")
 
 
 def test_build_agent_links_the_owner_discord_ids(tmp_path):

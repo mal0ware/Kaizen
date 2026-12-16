@@ -28,6 +28,13 @@ from kaizen.identity.models import Account, Belief, Entity, LinkEvent
 
 Saver = Callable[["IdentityGraph"], None]
 
+# The event log keeps the newest MAX_EVENTS changes. Older ones are dropped,
+# except the latest deliberate change (a link, unlink, merge or unmerge, not a
+# "first seen") to each account and entity: startup reads those to undo owner
+# links, so the reason for every current link stays on record.
+MAX_EVENTS = 1000
+FIRST_SEEN = "first seen"
+
 
 class IdentityGraph:
     def __init__(self, saver: Saver | None = None) -> None:
@@ -37,7 +44,17 @@ class IdentityGraph:
         self.events: list[LinkEvent] = []
         self.saver = saver
 
+    def _trim_events(self) -> None:
+        if len(self.events) <= MAX_EVENTS:
+            return
+        latest = {ev.subject_id: i for i, ev in enumerate(self.events)}
+        latest = {s: i for s, i in latest.items() if self.events[i].reason != FIRST_SEEN}
+        cutoff = len(self.events) - MAX_EVENTS
+        keep = set(latest.values())
+        self.events = [ev for i, ev in enumerate(self.events) if i >= cutoff or i in keep]
+
     def _changed(self) -> None:
+        self._trim_events()
         if self.saver is not None:
             self.saver(self)
 
@@ -78,7 +95,7 @@ class IdentityGraph:
                 link_confidence=1.0,
             )
             self.accounts[account.id] = account
-            self.events.append(LinkEvent("link", account.id, None, entity.id, 1.0, "first seen"))
+            self.events.append(LinkEvent("link", account.id, None, entity.id, 1.0, FIRST_SEEN))
             self._changed()
         elif handle and handle != account.handle:
             account.handle = handle

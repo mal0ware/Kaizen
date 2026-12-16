@@ -5,8 +5,9 @@ traits + per-turn tone hint) → who you are talking to (ADR 0003) → memory
 recall (ADR 0002) → recent turns.
 
 With an identity graph, recall is limited to facts about the current speaker,
-and the speaker block names them and nobody else, so two people in one
-channel never see each other's facts.
+and the speaker block names them and nobody else. In a shared place (a server
+channel other people read) nothing private is recalled at all: no facts, and a
+speaker block with only a name and a platform.
 Compression and semantic (pgvector) recall arrive later; the interface stays
 the same.
 """
@@ -67,12 +68,17 @@ class ContextEngine:
             messages.append(
                 Message(
                     role=Role.SYSTEM,
-                    content=speaker_block(self.identity, speaker, last_user.content),
+                    content=speaker_block(
+                        self.identity, speaker, last_user.content, shared=session.shared
+                    ),
                 )
             )
-            subjects = recall_subjects(self.identity, speaker.entity)
-            facts = await self.memory.search(last_user.content, k=5, subjects=subjects)
-        elif last_user:
+            if session.shared:
+                facts = []
+            else:
+                subjects = recall_subjects(self.identity, speaker.entity)
+                facts = await self.memory.search(last_user.content, k=5, subjects=subjects)
+        elif last_user and not session.shared:
             facts = await self.memory.search(last_user.content, k=5)
         else:
             facts = []

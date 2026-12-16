@@ -88,20 +88,23 @@ class SessionStore:
         # is exactly one loop, so this behaves as one lock per session.
         self._locks: dict[tuple[str, int], asyncio.Lock] = {}
 
-    def create(self, surface: str = "api", key: str | None = None) -> Session:
-        session = Session(surface=surface, key=key)
+    def create(
+        self, surface: str = "api", key: str | None = None, shared: bool = False
+    ) -> Session:
+        session = Session(surface=surface, key=key, shared=shared)
         self._sessions[session.id] = session
         if key is not None:
             self._by_key[key] = session.id
         self.snapshot()
         return session
 
-    def attach(self, key: str, surface: str) -> Session:
-        """The session for ``key``, created on first use."""
+    def attach(self, key: str, surface: str, shared: bool = False) -> Session:
+        """The session for ``key``, created on first use. ``shared`` marks a
+        place other people read (a server channel)."""
         session_id = self._by_key.get(key)
         if session_id is not None and session_id in self._sessions:
             return self._sessions[session_id]
-        return self.create(surface=surface, key=key)
+        return self.create(surface=surface, key=key, shared=shared)
 
     def get(self, session_id: str) -> Session | None:
         return self._sessions.get(session_id)

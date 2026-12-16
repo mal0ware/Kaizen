@@ -62,7 +62,12 @@ def load_identity(state: StateStore) -> IdentityGraph:
     """The identity graph from the state store, saving itself back on every change.
 
     A failed save is logged, not raised: losing one link update must never
-    break a conversation.
+    break a conversation. An unreadable graph is moved aside with a warning.
+
+    Each process holds its own copy and writes the whole graph on every
+    change, so two embedded processes on one state folder (a REPL and a
+    Discord bot, no daemon) do not share it: the last one to write wins. Run
+    the daemon when more than one surface is in use.
     """
 
     def save(graph: IdentityGraph) -> None:
@@ -71,7 +76,17 @@ def load_identity(state: StateStore) -> IdentityGraph:
         except Exception:
             log.warning("could not save the identity graph", exc_info=True)
 
-    return IdentityGraph.from_dict(state.load_identity(), saver=save)
+    try:
+        return IdentityGraph.from_dict(state.load_identity(), saver=save)
+    except Exception:
+        # A corrupt identity.json must not stop Kaizen from starting. Keep the
+        # file for inspection and start with an empty graph.
+        aside = state.set_aside_identity()
+        log.warning(
+            "could not read the identity graph; moved it to %s and started empty",
+            aside or "(nowhere)", exc_info=True,
+        )
+        return IdentityGraph(saver=save)
 
 
 def owner_discord_ids(settings: Settings) -> list[str]:

@@ -341,7 +341,7 @@ def run(service_url: str | None = None) -> None:
                 else:
                     assert bundle is not None
                     session = sessions.setdefault(
-                        message.channel.id, Session(surface="discord")
+                        message.channel.id, Session(surface="discord", shared=not is_dm)
                     )
                     session.touch("discord")
                     reply = await bundle.loop.handle(

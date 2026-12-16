@@ -130,7 +130,9 @@ class Scribe:
             fact.subject = speaker.own.subject_key
             await self._store(fact)
             return
-        subject = self.identity.mention(speaker.entity, fact.subject)
+        # Mentions belong to the account's own entity, so an unmerge gives
+        # each side back exactly the mentions it made.
+        subject = self.identity.mention(speaker.own, fact.subject)
         statement = f"{fact.attribute}: {fact.value}" if fact.attribute else fact.value
         self.identity.record_belief(
             Belief(speaker.own.id, subject.id, statement, confidence=fact.confidence)

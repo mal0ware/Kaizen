@@ -53,7 +53,9 @@ class Session:
     ``surface`` is the surface that opened it. ``key`` names a conversation
     that surfaces look up instead of creating (the owner's is ``"owner"``);
     ``None`` for sessions opened directly by id. ``surfaces`` lists every
-    surface that has sent a turn into it, in first-seen order.
+    surface that has sent a turn into it, in first-seen order. ``shared`` marks
+    a place other people can read (a Discord server channel): nothing private
+    about anyone is recalled into it.
     """
 
     id: str = field(default_factory=_uid)
@@ -62,6 +64,7 @@ class Session:
     created_at: datetime = field(default_factory=_now)
     key: str | None = None
     surfaces: list[str] = field(default_factory=list)
+    shared: bool = False
 
     def add(self, message: Message) -> Message:
         self.messages.append(message)

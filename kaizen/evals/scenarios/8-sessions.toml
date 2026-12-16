@@ -38,15 +38,18 @@ checks = [
 [[scenario]]
 id = "sessions-owner-server-channel"
 group = "sessions"
-title = "The owner's terminal conversation stays out of a shared server channel"
+title = "The owner's terminal conversation and facts stay out of a shared server channel"
 settings = { owner_discord_ids = "user_a" }
 steps = [
-  { op = "say", surface = "cli", text = "Note for later: the codeword is heron." },
-  { op = "say", surface = "discord", author = "user_a", channel = "chan_1", private = false, text = "what was the codeword?" },
+  { op = "say", surface = "cli", text = "my favourite bird is the heron" },
+  { op = "say", surface = "discord", author = "user_a", name = "owner", channel = "chan_1", private = false, text = "what is my favourite bird" },
 ]
 checks = [
   { check = "turn_completed" },
+  { check = "memory_contains", text = "heron" },  # the fact is stored, so leaving it out is a choice
   { check = "history_excludes", text = "heron" },
+  { check = "recall_for", author = "user_a", excludes = ["heron"] },
+  { check = "speaker_for", author = "user_a", contains = ["owner (discord)"], excludes = ["heron", "operator", "linked"] },
 ]
 
 [[scenario]]
