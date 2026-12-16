@@ -8,4 +8,4 @@ in-memory store stand in for cloud models and Postgres/pgvector. Real adapters
 drop in behind the same interfaces when infra exists.
 """
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
