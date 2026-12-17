@@ -20,12 +20,18 @@ from kaizen.evals.harness import (
 SCENARIO_DIR = Path(__file__).resolve().parent / "scenarios"
 
 
+def _file_order(path: Path) -> tuple[int, str]:
+    """``9-web.toml`` before ``10-factcheck.toml``: by the leading number, then name."""
+    head = path.name.split("-", 1)[0]
+    return (int(head) if head.isdigit() else 10**6, path.name)
+
+
 def load_scenarios(directory: Path = SCENARIO_DIR) -> list[Scenario]:
     """Load every ``[[scenario]]`` from the TOML files in ``directory``, in
-    file order. Scenario ids must be unique."""
+    file order (by leading number). Scenario ids must be unique."""
     scenarios: list[Scenario] = []
     seen: set[str] = set()
-    for path in sorted(directory.glob("*.toml")):
+    for path in sorted(directory.glob("*.toml"), key=_file_order):
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         for raw in data.get("scenario", []):
             scenario = Scenario.from_dict(raw, path=path.name)

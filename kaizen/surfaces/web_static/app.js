@@ -10,7 +10,7 @@ const API = "/web/api";
 // site cannot add it to a forged request, which is what makes it a CSRF guard.
 const GUARD = { "X-Kaizen": "1" };
 
-const VIEWS = ["chat", "proposals", "held", "traits", "skills", "where"];
+const VIEWS = ["chat", "proposals", "held", "traits", "skills", "world", "where"];
 
 const HELP = [
   "/proposals          list pending proposals",
@@ -19,6 +19,7 @@ const HELP = [
   "/held               proposals held back by a failed trial",
   "/traits             show learned-voice traits",
   "/skills             show active skills",
+  "/world              proactive messages world awareness has proposed (read-only)",
   "/where              which surfaces this conversation has been on",
 ].join("\n");
 
@@ -210,12 +211,30 @@ async function renderSkills() {
   }, "no active skills");
 }
 
+async function renderWorld() {
+  const world = await api("GET", "/world");
+  $("world-note").textContent = world.enabled
+    ? "Proposed by world awareness. Read-only: nothing here is sent to you or anyone else."
+    : "World awareness is off (set KAIZEN_WORLD_ENABLED=true on the daemon).";
+  fillList($("world"), world.messages, (m) => {
+    const card = el("li", "card");
+    card.appendChild(
+      el("div", "head", m.id.slice(0, 8) + "  " + m.kind + "  score " + m.score.toFixed(2)
+        + "  " + m.status),
+    );
+    card.appendChild(el("p", "summary", m.text));
+    if (m.reasons.length) card.appendChild(el("p", "why", "why: " + m.reasons.join("; ")));
+    return card;
+  }, world.enabled ? "nothing proposed yet" : "nothing to show");
+}
+
 const RENDER = {
   chat: async () => {},
   proposals: renderProposals,
   held: renderHeld,
   traits: renderTraits,
   skills: renderSkills,
+  world: renderWorld,
   where: refreshWhere,
 };
 

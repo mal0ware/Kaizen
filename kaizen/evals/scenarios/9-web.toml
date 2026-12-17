@@ -1,8 +1,9 @@
 # The web client: a turn from the browser goes through its own routes
 # (/web/api/*, guard header included) into the owner's conversation, the one
-# the terminal uses. The browser's web/local account is linked to the operator
-# at startup, so a fact said in the terminal is recalled in the browser and the
-# speaker block says it is the operator. "user_b" is someone else.
+# the terminal uses. Before its first turn the browser's web/local account is
+# linked to the operator, so a fact said in the terminal is recalled in the
+# browser and the speaker block says it is the operator. "user_b" is someone
+# else.
 
 [[scenario]]
 id = "web-owner-shares-terminal"

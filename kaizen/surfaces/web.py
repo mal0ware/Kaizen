@@ -5,8 +5,10 @@ JavaScript from ``web_static/``, no build step, nothing loaded from another
 site). The page is a thin client like the terminal: it attaches to the owner's
 conversation as surface ``web`` (private), sends turns, shows the replies, and
 offers the terminal's management views: pending proposals with approve and
-reject, held proposals, traits, skills and ``/where``. The service has no
-streaming endpoint, so a reply shows up whole when the turn finishes.
+reject, held proposals, traits, skills and ``/where``, plus a read-only view
+of the world-awareness queue (proposed proactive messages, ADR 0011). The
+service has no streaming endpoint, so a reply shows up whole when the turn
+finishes.
 
 Trust model: the same as the rest of the API, which trusts whoever can reach
 it on this machine. On top of that, because a browser also visits other
@@ -36,6 +38,7 @@ other way round.
 """
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
@@ -58,6 +61,7 @@ if TYPE_CHECKING:
 
 WEB_SURFACE = "web"
 WEB_AUTHOR = "local"
+WORLD_ITEMS_SHOWN = 50
 CSRF_HEADER = "x-kaizen"
 CSRF_VALUE = "1"
 WEB_LINK_REASON = "the local web client"
@@ -199,6 +203,21 @@ class WhereOut(BaseModel):
     text: str
 
 
+class WorldItemOut(BaseModel):
+    id: str
+    kind: str
+    text: str
+    score: float
+    reasons: list[str]
+    status: str
+    created_at: datetime
+
+
+class WorldOut(BaseModel):
+    enabled: bool
+    messages: list[WorldItemOut]
+
+
 def _message_out(message: Message) -> MessageOut:
     return MessageOut(
         role=message.role.value,
@@ -287,6 +306,24 @@ def build_router(bundle: AgentBundle, sessions: SessionStore, owners: Owners) ->
     @router.post("/proposals/{proposal_id}/reject", response_model=DecisionOut)
     async def reject(proposal_id: str) -> DecisionOut:
         return _decide(proposal_id, approve=False)
+
+    @router.get("/world", response_model=WorldOut)
+    async def world() -> WorldOut:
+        # Read-only: nothing here delivers, approves or edits a proactive
+        # message. The queue is built from the operator's interests, so a
+        # browser that is not the owner (KAIZEN_TERMINAL_IS_OWNER=false) sees
+        # nothing, as if the feature were off.
+        if bundle.world is None or not owners.terminal:
+            return WorldOut(enabled=False, messages=[])
+        items = sorted(bundle.world.queue.messages, key=lambda m: m.created_at, reverse=True)
+        return WorldOut(
+            enabled=True,
+            messages=[
+                WorldItemOut(id=m.id, kind=m.kind, text=m.text, score=m.score,
+                             reasons=list(m.reasons), status=m.status, created_at=m.created_at)
+                for m in items[:WORLD_ITEMS_SHOWN]
+            ],
+        )
 
     @router.get("/traits", response_model=list[str])
     async def traits() -> list[str]:

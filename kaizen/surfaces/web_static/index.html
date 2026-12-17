@@ -17,6 +17,7 @@
       <button type="button" class="tab" data-view="held" aria-pressed="false">held</button>
       <button type="button" class="tab" data-view="traits" aria-pressed="false">traits</button>
       <button type="button" class="tab" data-view="skills" aria-pressed="false">skills</button>
+      <button type="button" class="tab" data-view="world" aria-pressed="false">world</button>
       <button type="button" class="tab" data-view="where" aria-pressed="false">where</button>
     </nav>
   </header>
@@ -48,6 +49,11 @@
 
     <section class="view" id="view-skills" aria-label="Active skills" hidden>
       <ul class="plain" id="skills"></ul>
+    </section>
+
+    <section class="view" id="view-world" aria-label="Proposed proactive messages" hidden>
+      <p class="note" id="world-note"></p>
+      <ul class="cards" id="world"></ul>
     </section>
 
     <section class="view" id="view-where" aria-label="Where this conversation has been" hidden>

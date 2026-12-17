@@ -309,3 +309,80 @@ def test_page_has_no_inline_script_or_style_and_no_outside_resources():
     assert not re.search(r"(src|href)\s*=\s*\"(https?:)?//", html, re.I)
     css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
     assert "@import" not in css and "url(" not in css
+
+
+# --- the merged features on the web surface ------------------------------------------
+
+
+def test_web_turns_are_fact_checked_like_terminal_turns():
+    bundle, app, client = _setup()
+    client.post("/web/api/messages", json={"content": "hello there"}, headers=GUARD)
+    s = app.state.sessions.get(client.post("/web/api/attach", headers=GUARD).json()["id"])
+    report = s.messages[-1].fact_check
+    assert report is not None  # the check ran; nothing to check in a greeting
+    assert "shared" not in report["reason"]
+
+
+def _web_engine(link: bool):
+    from datetime import datetime, timezone
+
+    from kaizen.core.context import ContextEngine
+    from kaizen.core.models import Message, Role, Session
+    from kaizen.identity.store import IdentityGraph
+    from kaizen.memory.inmemory import InMemoryStore
+    from kaizen.world.temporal import TemporalStore
+    from kaizen.world.watcher import WorldContext
+
+    graph = IdentityGraph()
+    if link:
+        link_web_account(graph)
+    world = WorldContext(TemporalStore(), tz=timezone.utc, window_days=14)
+    engine = ContextEngine(InMemoryStore(), use_persona=False, identity=graph, world=world)
+    session = Session(surface="web")
+    session.add(Message(role=Role.USER, content="my exam is on Dec 20", author_id="local",
+                        surface="web", created_at=datetime(2026, 12, 15, 12, tzinfo=timezone.utc)))
+    return engine, session, world
+
+
+async def test_coming_up_reaches_the_operator_on_the_web_surface():
+    from kaizen.core.models import Role
+    from kaizen.world.watcher import COMING_UP_PREFIX
+
+    engine, session, world = _web_engine(link=True)
+    built = await engine.build(session)
+    text = "\n".join(m.content for m in built if m.role is Role.SYSTEM)
+    assert COMING_UP_PREFIX in text and "exam" in text
+    assert len(world.temporal.events) == 1
+
+
+async def test_no_coming_up_when_the_browser_is_not_the_operator():
+    from kaizen.core.models import Role
+    from kaizen.world.watcher import COMING_UP_PREFIX
+
+    engine, session, world = _web_engine(link=False)  # KAIZEN_TERMINAL_IS_OWNER=false
+    built = await engine.build(session)
+    assert COMING_UP_PREFIX not in "\n".join(m.content for m in built if m.role is Role.SYSTEM)
+    assert world.temporal.events == {}
+
+
+def test_world_view_is_read_only_and_owner_only():
+    from kaizen.world.initiation import ProactiveMessage
+
+    _, _, client = _setup()
+    assert client.get("/web/api/world").json() == {"enabled": False, "messages": []}
+
+    bundle, app, client = _setup(world_enabled=True)
+    bundle.world.queue.add(ProactiveMessage(key="item:a", kind="news",
+                                            text="SpaceX set an IPO date", score=0.9,
+                                            reasons=["watchlist: spacex"]))
+    body = client.get("/web/api/world").json()
+    assert body["enabled"] is True
+    (item,) = body["messages"]
+    assert item["text"] == "SpaceX set an IPO date" and item["status"] == "proposed"
+    # No route changes the queue.
+    world_paths = {p: set(ops) for p, ops in app.openapi()["paths"].items() if "world" in p}
+    assert world_paths == {"/web/api/world": {"get"}}
+
+    bundle, _, client = _setup(world_enabled=True, terminal_is_owner=False)
+    bundle.world.queue.add(ProactiveMessage(key="item:b", kind="news", text="private", score=0.9))
+    assert client.get("/web/api/world").json() == {"enabled": False, "messages": []}

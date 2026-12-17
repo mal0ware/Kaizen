@@ -64,6 +64,7 @@ BASELINE = {
     "factcheck-cited": "PASS",
     "factcheck-identity-scoped": "PASS",
     "factcheck-shared-skipped": "PASS",
+    "factcheck-web": "PASS",
     "world-relevant-item-proposed": "PASS",
     "world-irrelevant-item-ignored": "PASS",
     "world-daily-limit": "PASS",

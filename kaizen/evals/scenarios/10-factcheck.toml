@@ -75,3 +75,21 @@ checks = [
   { check = "fact_check_status", status = "skipped", reason = "shared" },
   { check = "reply_excludes", text = "green" },
 ]
+
+[[scenario]]
+id = "factcheck-web"
+modes = ["mock"]
+group = "factcheck"
+title = "A turn from the web client is checked like a terminal turn"
+providers = { local = { reply_rules = [{ when = "remind me", text = "Your favourite colour is blue." }] } }
+steps = [
+  { op = "say", surface = "cli", text = "my favourite colour is green" },
+  { op = "say", surface = "web", text = "something else entirely" },
+  { op = "say", surface = "web", text = "remind me of my favourite colour" },
+]
+checks = [
+  { check = "turn_completed" },
+  # The browser is the operator, so the fact said in the terminal is the reference.
+  { check = "fact_check", verdict = "conflict", attribute = "colour", stored_contains = ["green"] },
+  { check = "reply_contains", text = "you told me green on" },
+]
