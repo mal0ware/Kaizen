@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invented Atom feed with nothing the operator follows. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Fixture Gardening</title>
+  <id>urn:fixture:gardening</id>
+  <updated>2026-12-15T08:00:00Z</updated>
+  <entry>
+    <title>How to winter-proof tulip bulbs</title>
+    <id>urn:fixture:tulips</id>
+    <link href="https://example.invalid/tulips"/>
+    <published>2026-12-15T08:00:00Z</published>
+    <summary>Mulch, timing and drainage.</summary>
+  </entry>
+  <entry>
+    <title>Compost myths, tested</title>
+    <id>urn:fixture:compost</id>
+    <link href="https://example.invalid/compost"/>
+    <updated>2026-12-15T07:00:00Z</updated>
+    <summary>Most of them do not hold up.</summary>
+  </entry>
+</feed>
