@@ -20,8 +20,9 @@ Checks 3 to 6 defer rather than drop: the candidate stays eligible and is
 tried again on the next pass. A candidate that passes goes into the
 :class:`ProactiveQueue` as a *proposed* message. Nothing is sent from here:
 delivery to a surface is a separate step that does not exist yet
-(:class:`NullDelivery` is the stub), and an operator-facing review of the
-queue is still to be built.
+(:class:`NullDelivery` is the stub). The web client's world tab lists the
+queue read-only; a command to approve or dismiss an entry is still to be
+built.
 """
 from __future__ import annotations
 

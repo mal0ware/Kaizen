@@ -5,7 +5,7 @@
 
 A personal AI agent that learns your preferences from conversation and asks before it changes itself.
 
-Kaizen (改善, "continuous improvement") is one long-running core that you talk to from a terminal or Discord. When you state a preference, it proposes a change to its own behaviour, and nothing changes until you approve it. It runs today on your own machine and has not been deployed to a server.
+Kaizen (改善, "continuous improvement") is one long-running core that you talk to from a terminal, Discord, or a web page it serves on your own machine. When you state a preference, it proposes a change to its own behaviour, and nothing changes until you approve it. It runs today on your own machine and has not been deployed to a server.
 
 ## A session
 
@@ -44,12 +44,15 @@ you> exit
 - A scribe extracts facts from your messages into memory, and a curator turns stated preferences into proposals that wait for `/approve`.
 - It routes each message to one of three tiers: a local model through Ollama, a cheap Anthropic model, or a frontier model. A daily spend cap can keep it on the local tier.
 - Likely credentials are redacted before a message is stored or sent to a model.
+- The daemon serves a small web client at `http://127.0.0.1:8420/`. It joins the same owner conversation as the terminal and has the terminal's views: pending proposals with approve and reject buttons, held proposals, traits, skills, where the conversation has been, and a read-only list of what world awareness has proposed.
+- Before a reply goes out, what it says about you ("your favourite colour is blue") is checked against what you have told Kaizen. A matching claim gets a note citing when you said it, and a contradicting one gets a note with what you actually said. Code does the checking, so the model never grades its own reply.
+- With world awareness turned on, dates you mention ("my exam is on Dec 20") show up in your context as they get close, and the daemon reads news feeds from files on disk and queues proactive messages about items that match your interests. It never sends them.
 
 ## Stack
 
 - Python 3.12 or newer. [ADR 0001](docs/decisions/0001-language-and-performance.md) allows Rust or C++ for hot paths once profiling calls for it; there is none yet.
 - SQLite by default, or Postgres with `pgvector`. Redis is configured but nothing uses it yet.
-- `discord.py`, a plain terminal REPL, and a FastAPI service with `httpx` clients.
+- `discord.py`, a plain terminal REPL, a FastAPI service with `httpx` clients, and a web page in plain HTML, CSS and JavaScript with no build step.
 - A [deploy kit](deploy/) and [runbook](deploy/runbook.md) for a DigitalOcean Droplet, not yet run on a real server.
 
 ## Install
@@ -77,7 +80,7 @@ Add extras for what you want to use, for example `pip install -e ".[service,disc
 ## Run
 
 ```bash
-python -m kaizen serve             # the daemon: HTTP API on 127.0.0.1:8420
+python -m kaizen serve             # the daemon: HTTP API and web client on 127.0.0.1:8420
 python -m kaizen                   # terminal REPL, in a second terminal
 python -m kaizen.surfaces.discord_bot   # Discord bot: needs the discord extra and KAIZEN_DISCORD_TOKEN
 ```
@@ -85,6 +88,8 @@ python -m kaizen.surfaces.discord_bot   # Discord bot: needs the discord extra a
 With no keys and no infrastructure, everything runs on the mock model, and the loop, curator, approval gate and persistence all work.
 
 In the REPL, `/proposals`, `/approve <id>`, `/reject <id>`, `/held`, `/traits` and `/skills` manage what it has learned, and `/where` lists the surfaces the current conversation has been on. In a Discord DM the same commands start with `!`.
+
+With the daemon running, open `http://127.0.0.1:8420/` in a browser for the web client. The same commands work in its chat box, and its tabs show the same views (plus `world`). It has no streaming: a reply appears whole when the turn ends, and turns sent from another surface show up when you reload the page.
 
 ## Configure
 
@@ -105,6 +110,23 @@ Routing uses a small CPU classifier when the `router` extra is installed (`pip i
 To carry a conversation between the terminal and Discord, set `KAIZEN_OWNER_DISCORD_IDS` to your Discord user id (comma separated for more than one). The terminal user is the owner by default (`KAIZEN_TERMINAL_IS_OWNER`). Through the daemon, the owner's terminal turns and Discord DMs go to one conversation, saved with the other state so it survives a restart. The same ids are linked to the terminal user in the identity graph, so facts you state in one place are recalled in the other. Other people get their own conversation per person, and a server channel gets one per channel. In a server channel Kaizen sees that channel's own turns and recalls nothing it has learned about anyone: no stored facts, and only the speaker's name and platform. Your terminal turns and your facts stay out of it, though traits you approved apply everywhere. Only list ids you control: any id in `KAIZEN_OWNER_DISCORD_IDS` is treated as the operator and gets the operator's facts, including the legacy `user` facts described under Status, in its DMs.
 
 As a daemon, Kaizen also runs background passes: the scribe re-consolidates sessions, and the curator reviews instincts and turns them into skill proposals, each on its own interval (`KAIZEN_SCRIBE_INTERVAL_SECONDS`, `KAIZEN_CURATOR_INTERVAL_SECONDS`). Those proposals also wait for approval.
+
+### Web client
+
+On by default (`KAIZEN_WEB_CLIENT`), and served only when the daemon listens on a loopback address (`KAIZEN_SERVICE_HOST`, default `127.0.0.1`). Its pages answer only to loopback host names, so it can't be reached from another device. The browser speaks as the terminal user: when the terminal user is the owner, the `web` account is linked to the operator before its first turn, so the browser and the terminal share one conversation and the same recalled facts. With `KAIZEN_TERMINAL_IS_OWNER=false` the browser gets a conversation of its own, and the world tab shows nothing. State-changing requests need an `X-Kaizen: 1` header, and the daemon refuses cross-site browser requests on every route, so another site you visit can't post to it. Approve and reject from the page go through the same approval gate as `/approve` in the terminal.
+
+### Fact check
+
+On by default (`KAIZEN_FACT_CHECK`). It covers claims about the person Kaizen is answering, in the forms "your X is/are/was Y" and "you are N years old", up to five per reply, and looks each one up in that person's own stored facts, never anyone else's. A conflict is not fixed before the reply goes out: the reply is sent as drafted, with a note under "Checked against what you've told me:" giving the stored value and the date it was told. A claim with nothing on record is flagged only when the reply says you told it. Nothing is checked in a server channel, where citing a private fact would leak it. `KAIZEN_FACT_CHECK_CLAIMS=model` has the local model list the claims instead of the patterns; it has not been measured on a real model yet.
+
+### World awareness
+
+Off by default; set `KAIZEN_WORLD_ENABLED=true`. Two things then happen:
+
+- Dates the operator states in a private conversation (terminal, their Discord DMs, the web client) are saved, and while one is within `KAIZEN_WORLD_CONTEXT_DAYS` (default 14) a "Coming up" line lists it in their context. Other people's dates are never noted, and the line never appears in a server channel or anyone else's conversation.
+- The daemon reads RSS and Atom files from `KAIZEN_WORLD_FEED_DIR` (a file or a folder) every `KAIZEN_WORLD_INTERVAL_SECONDS`, scores each item against `KAIZEN_WORLD_WATCHLIST` (comma separated) and the operator's own facts, and turns items that clear the bar, along with the operator's events inside `KAIZEN_WORLD_EVENT_LEAD_DAYS`, into proposed proactive messages. A proposal also has to respect a daily limit, a minimum gap, quiet hours in `KAIZEN_TIMEZONE`, and not cut into an unrelated conversation. The queue is saved under the state folder and listed in the web client's world tab.
+
+It works offline only. Feeds come from files you put there, and nothing fetches news, prices or anything else over the network. Relevance is keyword matching (an optional local-model blend, `KAIZEN_WORLD_MODEL_RELEVANCE`, is off by default). Proposed messages are never delivered, and there is no command to approve or dismiss them yet. `.env.example` lists the other knobs.
 
 ## Tests
 
@@ -129,7 +151,7 @@ python -m kaizen.evals --live qwen2.5:7b-instruct --runs 3   # local tier on Oll
 
 Mock mode runs in CI as its own job. A scenario that documents a known gap prints `GAP` and doesn't fail the run, so the table stays honest without turning CI red. Dated results are in [`evals/results/`](evals/results/).
 
-Mock mode, 2026-12-16, with the `router` extra and its model: 35 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 34 pass, 1 known gap, 3 skipped.
+Mock mode, 2026-12-16, with the `router` extra and its model: 56 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 55 pass, 1 known gap, 3 skipped.
 
 | Group | Pass | Known gap |
 |---|---|---|
@@ -142,6 +164,9 @@ Mock mode, 2026-12-16, with the `router` extra and its model: 35 pass, 1 known g
 | Budget | With a daily cap set, once the cap is spent the router answers locally, says so, and still does after a restart | |
 | Identity | Two Discord users with the same display name stay two people, and each recalls only their own facts. Facts about one user survive a restart and come back only for that user. What a user says about someone absent is kept as that user's view, not as a fact on the absent person | |
 | Sessions | Something the owner says in the terminal is in the turns sent to the model when they ask about it from a Discord DM, also after a daemon restart. Another Discord user, and a server channel, don't get it, and in a server channel the owner's stored facts and profile stay out of the prompt too. A fact the owner states in the terminal is also recalled from memory in their DM, and another user's DM recalls nothing of it | |
+| Web | A fact the owner states in the terminal is recalled when they ask from the web client, which is named as the operator and joins the same conversation. Another user's Discord DM gets none of what was said in the browser | |
+| Fact check | A reply that contradicts a stored fact gets a note with what the speaker said and when, and a matching claim is cited. One user's facts never verify or contradict another user's claim. Nothing is checked in a server channel. A web client turn is checked against what the owner said in the terminal. With the check turned off, each of these rows fails | |
+| World | A watchlist item becomes one proposed message and unrelated items propose nothing. Five matching items in a day give two proposals, spaced out, also after a restart. An item waits out quiet hours and is proposed once they end. One story from two feeds is proposed once. A proposal waits while the operator talks about something else. Relevance uses only the operator's facts. A stated date is in the operator's context while it is near, not when it is too far off or past, and another user's dates never reach it. An event becomes a reminder only within its lead time. With the feature off nothing is noted or proposed | |
 
 Live mode, 2026-12-15, with qwen2.5:7b-instruct as the local model (3 runs each, 8 scenarios): the gate, routing, persona-hint and measured-proposal rows passed 3 of 3. A "short answers, no preamble" trait scored 0.50 before and 0.90 to 0.94 after on the trial probes. Memory recall failed 0 of 3: the scribe's extraction prompt returns `[]` for most plain facts on this model. [`evals/scripts/extraction_check.py`](evals/scripts/extraction_check.py) measures it: the current prompt catches 2 of 8 simple facts and a plainer prompt 5 of 8, on eight made-up messages and one run, too few to pick a prompt with. The larger comparison is below.
 
@@ -179,19 +204,19 @@ Set `KAIZEN_TRIAL_PROPOSALS=true` (with a real local model) and every new trait 
 
 ## Status
 
-Implemented and tested, but not deployed. The `kaizen/` package is about 7,200 lines of Python: the agent loop, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the identity graph, the headless service, and the CLI and Discord surfaces. The test suite has 286 tests: 283 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
+Implemented and tested, but not deployed. The `kaizen/` package is about 9,600 lines of Python: the agent loop with its fact check, the providers (Anthropic API, Claude Code CLI, Ollama, mock), memory (in-memory, SQLite, Postgres/pgvector), the curator, skills, safety and persona modules, the identity graph, world awareness, the headless service, and the CLI, Discord and web surfaces. The test suite has 420 tests: 417 run with no infrastructure and 3 live-infrastructure tests skip unless their environment variables are set.
 
-Cross-surface sessions work through the daemon: the owner's conversation follows them between the terminal and Discord DMs, and the eval suite checks it, including after a restart. They do not work in embedded mode (each process keeps its own conversations), and by design the owner's conversation does not follow them into a server channel.
+Cross-surface sessions work through the daemon: the owner's conversation follows them between the terminal, Discord DMs and the web client, and the eval suite checks it, including after a restart. They do not work in embedded mode (each process keeps its own conversations), and by design the owner's conversation does not follow them into a server channel.
 
 Checked against real services:
 
 - 2026-07-14, with `tests/test_live_infra.py`: Postgres 16 with pgvector (`docker compose up -d`), a Redis 7 round trip, and one completion through the Claude Code CLI provider.
 - 2026-12-15, with the live evals: the local tier on Ollama (`qwen2.5:7b-instruct`).
 
-Not yet run against the real thing: the Anthropic API provider, the Ollama embedder, the Discord bot, and the scripts in `deploy/`.
+Not yet run against the real thing: the Anthropic API provider, the Ollama embedder, the Discord bot, the scripts in `deploy/`, the web client in a real browser (its tests drive the routes and read the page and script as text), and the fact check and world awareness on a real local model.
 
 The identity graph is wired in. Each message is tied to an account (the surface plus the platform id, such as a Discord snowflake or the terminal's `local`) and the account's entity, both created the first time Kaizen sees them. The scribe files facts under the speaker's entity, and the prompt gets a short block about the current speaker, so recall never crosses between people. In a server channel neither facts nor that block's details are used, since other people can read the replies there. What someone says about a person who isn't there is stored as their belief about that person. The graph is a JSON file in the state folder; an unreadable one is moved aside with a warning, and its change log keeps the newest 1,000 entries. Each process keeps its own copy and the last to write wins, so two embedded processes (a REPL and a bot with no daemon) do not share it: run the daemon when you use more than one surface. At startup the Discord ids in `KAIZEN_OWNER_DISCORD_IDS` are joined to the operator's entity (the one holding the terminal account), so the owner's facts are recalled from the terminal and from their DMs alike, including facts learned on that Discord account before it was listed; taking an id off the list undoes this at the next start. Facts stored before the identity graph existed (subject `user`) don't say who said them, and the Discord bot stored other users' facts that way too, so they go to the operator in private places only and may include things other Discord users said. Other links, unlinks, merges and unmerges go through the Python API only: there is no command for them, and nothing merges accounts on its own yet (the writing-style and cue matching in ADR 0003 is not built). The Postgres graph tables are not built either.
 
-Designed but not built: world awareness, fact-verified reasoning, and a web client.
+Designed but not built: the Hermes integration ([ADR 0010](docs/decisions/0010-hermes-integration.md)); the web search, financial data and document tools from [ADR 0009](docs/decisions/0009-tooling-and-skills.md) (the model's tools today are the current time and an echo; a YouTube transcript tool is written but not registered); a slow path that thinks longer, searches or asks when a fact conflicts, instead of adding a note; memory tiers and fact decay; the one-step model setup; history backfill for a large Discord server; and the home GPU worker with wake-on-LAN. The parts of the web client, the fact check and world awareness that are not built are listed under Configure.
 
 Kaizen is a clean reimplementation inspired by existing agent harnesses, and no third-party code is copied. License: [MIT](LICENSE).

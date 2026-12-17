@@ -2,7 +2,7 @@
 
 The consolidated system design. Individual decisions and their rationale live in [decisions/](decisions/) (ADRs); the chronological record of how we got here is in [design-log.md](design-log.md).
 
-> This is the design, including parts that are not built yet. The identity graph attributes every message and scopes recall to the speaker, but automatic entity resolution is not built, and fact-verified reasoning and world awareness are not implemented. The [README](../README.md#status) lists what runs today.
+> This is the design, including parts that are not built yet. The identity graph attributes every message and scopes recall to the speaker, but automatic entity resolution is not built. Fact-verified reasoning is built as a check on what a reply says about the speaker, with a note added after drafting; thinking longer, searching or asking on a conflict is not built. World awareness is built offline: feeds from files, deterministic relevance, dated events and a queue of proposed messages that are never delivered. The [README](../README.md#status) lists what runs today.
 
 ## Overview
 
@@ -16,7 +16,7 @@ Kaizen is a single **headless core** — the reasoning engine, memory, and ident
 - **Surfaces (clients):**
   - **Discord gateway** — always-on presence via `discord.py`. Its own bot identity, separate from Vixen but sharing infra. Attaches to the daemon when one is reachable; otherwise runs the engine embedded.
   - **Terminal CLI** — a plain REPL (`python -m kaizen`). Same attach-or-embed behavior as Discord. (A richer TUI — Rich/prompt_toolkit — remains an aspiration, not something that exists.)
-  - **Web client** — a small static page the daemon serves at `/` when it listens on loopback (`kaizen/surfaces/web.py`, plain HTML/CSS/JS, no build step). It attaches to the owner's conversation as surface `web` and has the terminal's views: proposals with approve/reject, held, traits, skills, `/where`. State-changing web requests need an `X-Kaizen: 1` header, pages answer only to loopback host names, and a strict CSP allows no inline script.
+  - **Web client** — a small static page the daemon serves at `/` when it listens on loopback (`kaizen/surfaces/web.py`, plain HTML/CSS/JS, no build step). It attaches to the owner's conversation as surface `web` and has the terminal's views: proposals with approve/reject, held, traits, skills, `/where`, plus a read-only list of world awareness's proposed messages. Replies are not streamed, and it is reachable from this machine only. State-changing web requests need an `X-Kaizen: 1` header, pages answer only to loopback host names, and a strict CSP allows no inline script.
 
 Why this matters: the brain is one thing; the faces are swappable. It's what makes the next point possible.
 
@@ -66,7 +66,7 @@ Pipeline per incoming message:
 2. **Triage (cheap, local):** should I respond? how urgent? how hard/high-stakes? Most messages stop here (absorbed, not answered).
 3. **Respond, two paths:**
    - **Fast path** — simple/low-stakes turns get a quick local reply to keep pace.
-   - **Slow path** — hard/high-stakes turns escalate to the frontier model with extended thinking, after **verifying facts** against memory (retrieve before asserting; low confidence or conflict → think longer, search, or ask).
+   - **Slow path** — hard/high-stakes turns escalate to the frontier model with extended thinking, after **verifying facts** against memory (retrieve before asserting; low confidence or conflict → think longer, search, or ask). Built so far (`kaizen/core/factcheck.py`): every reply in a private place, fast or slow path, has its claims about the speaker checked in code against that speaker's stored facts and gets a note citing or correcting them. Re-drafting, searching or asking on a conflict is not built.
 4. **Latency budget:** target a natural pace; when thinking will run long, show a typing indicator or send a brief interim ack — human turn-taking.
 
 This is the local/cloud orchestration applied to *latency and depth*: cheap triage on everything, expensive deliberation only when warranted.
@@ -83,7 +83,7 @@ See [ADR 0006](decisions/0006-model-strategy-and-setup.md).
 
 **Tools** ([ADR 0009](decisions/0009-tooling-and-skills.md)): web search, YouTube transcripts, financial data (OpenBB), and document RAG. All I/O-bound, so implemented in Python; the pattern is cheap/free fetch → local model digests/embeds → frontier reasons only when needed. Tools plug into a core-defined tool/skill interface.
 
-**World-awareness** ([ADR 0011](decisions/0011-world-awareness-and-initiation.md)): a background world/news/market feed, a local relevance model scoring items against the operator's positions/projects/people, a temporal model tracking upcoming dated events, and a high-bar proactive-initiation policy that can break silence when something important crosses the bar.
+**World-awareness** ([ADR 0011](decisions/0011-world-awareness-and-initiation.md)): a background world/news/market feed, a local relevance model scoring items against the operator's positions/projects/people, a temporal model tracking upcoming dated events, and a high-bar proactive-initiation policy that can break silence when something important crosses the bar. Built so far (`kaizen/world/`, off unless `KAIZEN_WORLD_ENABLED`): RSS/Atom feeds read from files on disk, a deterministic relevance score against a watchlist and the operator's own facts, dated events from the operator's private messages shown as a "Coming up" block, and the initiation policy (bar, daily limit, gap, quiet hours, don't interrupt) filling a queue of proposed messages. Not built: network fetchers, market data, positions as interests, delivery and a command to approve the queue.
 
 **Hermes integration** ([ADR 0010](decisions/0010-hermes-integration.md)): observability over Hermes telemetry, decision journaling, a plain-language RiskAdvisory voice, and an adversarial analyst that challenges trade theses and surfaces qualitative/event factors the quant model is blind to — all behind a **hard execution wall** (Kaizen never executes trades, moves money, or influences the validation gate).
 
@@ -128,7 +128,7 @@ kaizen/
 │   ├── integrations/        # external systems (e.g. Hermes trading ops) — placeholder
 │   ├── safety/              # redaction, approval gate
 │   ├── tools/               # builtin tools (time, echo, YouTube transcripts)
-│   ├── world/               # world-awareness (ADR 0011) — placeholder
+│   ├── world/               # world awareness (ADR 0011): feeds from files, relevance, dated events, initiation queue
 │   └── cli/                 # terminal REPL entry point (client or embedded)
 ├── docs/
 │   ├── architecture.md
