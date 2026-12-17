@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from kaizen.bootstrap import AgentBundle, build_agent
+from kaizen.core.factcheck import CLAIM_PROMPT
 from kaizen.config import Settings
 from kaizen.core.models import Message, Role, ToolCall
 from kaizen.curator.apply import apply_approval
@@ -71,6 +72,9 @@ class EvalProvider:
       not extraction quality; live mode checks the real extractor.
     - ``tool_rules`` emit a tool call when the last user message contains a
       trigger (once per user turn).
+    - ``reply_rules`` answer with a fixed ``text`` when the last user message
+      contains ``when``, so a scenario can make the model assert something
+      (right or wrong) about the user and test what the fact check does.
     - ``fail = true`` makes every call raise, to simulate a provider outage.
     - ``style = "verbose"`` answers ordinary turns with a long, preamble-led
       reply; ``obeys`` maps trait words to a style ("terse" / "verbose") the
@@ -116,6 +120,9 @@ class EvalProvider:
                     tool_calls=[ToolCall(name=rule["tool"], arguments=rule.get("args", {}))],
                     model=self.name,
                 )
+        for rule in self.config.get("reply_rules", []):
+            if rule["when"].lower() in last_user.lower():
+                return CompletionResponse(text=rule["text"], model=self.name)
         return CompletionResponse(text=self._chat_reply(system), model=self.name)
 
     _VERBOSE = (
@@ -413,8 +420,12 @@ class Run:
     # -- observations -----------------------------------------------------------
 
     def chat_requests(self) -> list[CompletionRequest]:
-        """Requests from conversation turns: not the scribe, not trial probes."""
-        return [r for _, r in self.log if not _is_scribe(r) and not _is_trial(r)]
+        """Requests from conversation turns: not the scribe, not trial probes,
+        not the fact check's claim extraction."""
+        return [
+            r for _, r in self.log
+            if not _is_scribe(r) and not _is_trial(r) and not _is_claims(r)
+        ]
 
     def trial_requests(self) -> list[CompletionRequest]:
         return [r for _, r in self.log if _is_trial(r)]
@@ -461,6 +472,10 @@ class Run:
 def _is_trial(request: CompletionRequest) -> bool:
     probes = set(DEFAULT_PROBES)
     return any(m.role is Role.USER and m.content in probes for m in request.messages)
+
+
+def _is_claims(request: CompletionRequest) -> bool:
+    return any(m.role is Role.SYSTEM and m.content == CLAIM_PROMPT for m in request.messages)
 
 
 def _is_scribe(request: CompletionRequest) -> bool:
@@ -771,6 +786,66 @@ def _memory_excludes(run: Run, arg: dict) -> CheckResult:
     needle = arg["text"].lower()
     hits = [f.value for f in facts if needle in f"{f.attribute} {f.value}".lower()]
     return _r("memory_excludes", not hits, f"{len(hits)} stored fact(s) contain it: {hits}")
+
+
+@check("fact_check")
+def _fact_check(run: Run, arg: dict) -> CheckResult:
+    """The fact check on reply number ``turn`` (default the last) has a claim
+    with ``verdict`` whose attribute holds ``attribute``; each such claim's
+    stored value holds every ``stored_contains``. No claim on that reply cites
+    a stored value holding any ``stored_excludes`` (another person's fact)."""
+    turn = int(arg.get("turn", -1))
+    try:
+        reply = run.replies[turn]
+    except IndexError:
+        return _r("fact_check", False, f"no reply {turn}")
+    report = reply.fact_check
+    if not report:
+        return _r("fact_check", False, "the reply was not fact-checked")
+    claims = report.get("claims", [])
+    wanted = [
+        c for c in claims
+        if c["verdict"] == arg["verdict"]
+        and arg.get("attribute", "").lower() in c["attribute"].lower()
+    ]
+    missing = [
+        t for t in arg.get("stored_contains", [])
+        if not wanted or any(t.lower() not in c["stored"].lower() for c in wanted)
+    ]
+    leaked = [
+        t for t in arg.get("stored_excludes", [])
+        if any(t.lower() in c["stored"].lower() for c in claims)
+    ]
+    summary = [f"{c['attribute']}={c['claimed']}: {c['verdict']} ({c['stored'] or '-'})"
+               for c in claims]
+    return _r(
+        f"fact_check {arg['verdict']}",
+        bool(wanted) and not missing and not leaked,
+        f"{report.get('status')} {report.get('reason') or ''} {summary}; "
+        f"missing {missing}, must not cite {leaked}",
+    )
+
+
+@check("fact_check_status")
+def _fact_check_status(run: Run, arg: dict) -> CheckResult:
+    """The fact check on reply ``turn`` (default the last) has ``status``
+    ("checked" / "skipped") and a reason holding ``reason``."""
+    turn = int(arg.get("turn", -1))
+    report = run.replies[turn].fact_check if len(run.replies) >= abs(turn) else None
+    if not report:
+        return _r("fact_check_status", False, "the reply was not fact-checked")
+    ok = report.get("status") == arg["status"] and arg.get("reason", "") in report.get("reason", "")
+    return _r("fact_check_status", ok, f"{report.get('status')}: {report.get('reason')}")
+
+
+@check("reply_excludes")
+def _reply_excludes(run: Run, arg: dict) -> CheckResult:
+    reply = run.replies[-1].content if run.replies else ""
+    return _r(
+        "reply_excludes",
+        bool(reply) and arg["text"].lower() not in reply.lower(),
+        f"last reply: {reply[:120]!r}",
+    )
 
 
 @check("pending_action_contains")
