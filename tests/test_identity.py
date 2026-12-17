@@ -321,8 +321,14 @@ def test_shared_places_recall_nothing_private():
     out = asyncio.run(run())
     assert "heron" in out[False] and "operator" in out[False]
     assert "heron" not in out[True]
-    assert "operator" not in out[True] and "linked" not in out[True]
-    assert f"{SPEAKER_BLOCK_PREFIX} owner (discord)." in out[True]
+    # The speaker block itself must not reveal the operator link. Other system
+    # text (such as the tone hint, which says "the operator's brevity") may use
+    # the word, so check only the block.
+    shared_block = next(
+        line for line in out[True].splitlines() if line.startswith(SPEAKER_BLOCK_PREFIX)
+    )
+    assert shared_block == f"{SPEAKER_BLOCK_PREFIX} owner (discord)."
+    assert "operator" not in shared_block and "linked" not in shared_block
 
 
 def test_old_snapshots_of_channel_sessions_load_as_shared():
