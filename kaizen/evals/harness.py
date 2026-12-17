@@ -361,6 +361,9 @@ class Run:
         """A turn from a surface: attach as that person, then post the turn."""
         app, client = self.service()
         surface = step["surface"]
+        if surface == "web":
+            await self._say_via_web(app, step["text"])
+            return
         author = step.get("author", "local" if surface == "cli" else None)
         session = await client.attach(
             surface=surface,
@@ -372,6 +375,22 @@ class Run:
             session["id"], step["text"], author_id=author, name=step.get("name"), surface=surface
         )
         stored = app.state.sessions.get(session["id"])
+        self.replies.append(stored.messages[-1])
+
+    async def _say_via_web(self, app: Any, text: str) -> None:
+        """A turn from the browser client: its own routes, guard header and all."""
+        import httpx
+
+        async with httpx.AsyncClient(
+            base_url="http://127.0.0.1:8420",
+            transport=httpx.ASGITransport(app=app),
+            headers={"X-Kaizen": "1"},
+        ) as web:
+            attached = await web.post("/web/api/attach")
+            attached.raise_for_status()
+            sent = await web.post("/web/api/messages", json={"content": text})
+            sent.raise_for_status()
+        stored = app.state.sessions.get(attached.json()["id"])
         self.replies.append(stored.messages[-1])
 
     async def step(self, step: dict) -> None:

@@ -19,7 +19,6 @@ from fastapi import FastAPI, HTTPException
 from kaizen.bootstrap import AgentBundle, build_agent
 from kaizen.config import Settings, load_settings
 from kaizen.core.models import Message, Role, Session
-from kaizen.curator.apply import apply_approval
 from kaizen.curator.proposals import Proposal
 from kaizen.service.schemas import (
     DecisionOut,
@@ -33,8 +32,10 @@ from kaizen.service.schemas import (
     SkillOut,
     TraitsOut,
 )
+from kaizen.service.decisions import decide
 from kaizen.service.scheduler import Scheduler
 from kaizen.service.sessions import Owners, SessionStore, conversation_key
+from kaizen.surfaces.web import install_web_client
 
 
 def _message_out(message: Message) -> MessageOut:
@@ -166,22 +167,10 @@ def create_app(
         return [_proposal_out(p) for p in bundle.queue.held()]
 
     def _decide(proposal_id: str, approve: bool) -> DecisionOut:
-        proposal = bundle.queue.get(proposal_id) or bundle.gate.get(proposal_id)
-        if proposal is None:
-            raise HTTPException(status_code=404, detail=f"unknown proposal: {proposal_id}")
         try:
-            if approve:
-                bundle.queue.approve(proposal_id)
-                note = apply_approval(
-                    proposal,
-                    bundle.learned_traits,
-                    bundle.skills,
-                    state=bundle.state,
-                    instincts=bundle.instincts,
-                )
-            else:
-                bundle.queue.reject(proposal_id)
-                note = f"rejected {proposal_id[:8]}"
+            proposal, note = decide(bundle, proposal_id, approve)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown proposal: {proposal_id}") from exc
         except ValueError as exc:  # already decided
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return DecisionOut(id=proposal_id, status=proposal.status.value, note=note)
@@ -203,4 +192,5 @@ def create_app(
         return [SkillOut(name=s["name"], description=s["description"])
                 for s in bundle.skills.specs()]
 
+    install_web_client(app, bundle, sessions, owners, settings)
     return app

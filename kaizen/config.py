@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     owner_discord_ids: str = ""
     terminal_is_owner: bool = True
 
+    # The browser client at `/` (kaizen/surfaces/web.py). Served only when the
+    # daemon listens on a loopback address, and only to loopback Host names.
+    web_client: bool = True
+
     # Infra. Empty database_url = user facts go to SQLite in state_dir
     # (memory.sqlite); set it to use self-hosted/managed Postgres + pgvector.
     database_url: str | None = None
