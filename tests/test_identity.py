@@ -319,11 +319,14 @@ def test_shared_places_recall_nothing_private():
 
     import asyncio
     out = asyncio.run(run())
-    assert "heron" in out[False] and "operator" in out[False]
+    # Check the speaker block's sentence, not the bare word: the terse tone
+    # hint ("Match the operator's brevity") also says "operator" outside the
+    # late-night hours, which made this test depend on the clock.
+    assert "heron" in out[False] and "They are the operator" in out[False]
     assert "heron" not in out[True]
-    # The speaker block itself must not reveal the operator link. Other system
-    # text (such as the tone hint, which says "the operator's brevity") may use
-    # the word, so check only the block.
+    # In a shared place the speaker block itself must not reveal the operator
+    # link. Other system text (such as the tone hint) may use the word, so
+    # check only the block.
     shared_block = next(
         line for line in out[True].splitlines() if line.startswith(SPEAKER_BLOCK_PREFIX)
     )

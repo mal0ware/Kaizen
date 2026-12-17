@@ -1,0 +1,164 @@
+:root {
+  --bg: #f4f1ea;
+  --ink: #1d1b18;
+  --muted: #6d675e;
+  --line: #d9d2c4;
+  --you: #e6dfd0;
+  --accent: #8a3b12;
+  --ok: #2f5d34;
+  --bad: #8a1c1c;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --sans: system-ui, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171614;
+    --ink: #ebe6dc;
+    --muted: #9a9387;
+    --line: #34312c;
+    --you: #262420;
+    --accent: #e08a52;
+    --ok: #8fc493;
+    --bad: #e08a8a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+}
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.brand {
+  margin: 0;
+  font: 600 1.05rem var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+
+.tab {
+  font: 0.85rem var(--mono);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--muted);
+  padding: 0.2rem 0.55rem;
+  cursor: pointer;
+}
+
+.tab:hover { color: var(--ink); }
+.tab[aria-pressed="true"] { color: var(--ink); border-color: var(--line); }
+.count:not(:empty) { color: var(--accent); }
+
+main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 52rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.view { padding: 1rem 1.25rem; overflow-y: auto; }
+#view-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
+.view[hidden] { display: none; }
+
+.note { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.75rem; }
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 85%; }
+.msg .who { display: block; font: 0.75rem var(--mono); color: var(--muted); margin-bottom: 0.15rem; }
+.msg.user { align-self: flex-end; background: var(--you); padding: 0.5rem 0.75rem; border-radius: 8px; }
+.msg.assistant { align-self: flex-start; }
+.msg.pending .text { color: var(--muted); }
+.msg.error .text { color: var(--bad); }
+.msg.system .text { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 0 1rem;
+  border-top: 1px solid var(--line);
+  margin-top: 0.75rem;
+}
+
+textarea {
+  flex: 1;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+}
+
+textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+button {
+  font: 0.85rem var(--mono);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.5; cursor: default; }
+button.approve { border-color: var(--ok); color: var(--ok); }
+button.reject { border-color: var(--bad); color: var(--bad); }
+
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 0.9rem; }
+.card .head { font: 0.8rem var(--mono); color: var(--muted); }
+.card .summary { margin: 0.3rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card .why, .card .trial { font-size: 0.85rem; color: var(--muted); margin: 0.15rem 0; }
+.card .actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+.plain { margin: 0; padding-left: 1.1rem; }
+.plain li { margin: 0.3rem 0; overflow-wrap: anywhere; }
+.plain .name { font-family: var(--mono); }
+.empty { color: var(--muted); list-style: none; margin-left: -1.1rem; }
+
+.status { margin: 0; padding: 0 1.25rem 0.5rem; min-height: 1.2rem; font-size: 0.8rem; color: var(--bad); text-align: center; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

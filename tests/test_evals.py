@@ -58,6 +58,8 @@ BASELINE = {
     "sessions-owner-server-channel": "PASS",
     "sessions-after-restart": "PASS",
     "sessions-identity-owner-recall": "PASS",
+    "web-owner-shares-terminal": "PASS",
+    "web-not-for-others": "PASS",
 }
 
 

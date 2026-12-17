@@ -6,7 +6,7 @@ The consolidated system design. Individual decisions and their rationale live in
 
 ## Overview
 
-Kaizen is a single **headless core** — the reasoning engine, memory, and identity graph — fronted by interchangeable **surfaces** (Discord, terminal, later web). It learns continuously and passively, models the people it encounters, orchestrates local and cloud models by cost and difficulty, and responds at conversational pace while knowing when to slow down and think.
+Kaizen is a single **headless core** — the reasoning engine, memory, and identity graph — fronted by interchangeable **surfaces** (Discord, terminal, a local web page). It learns continuously and passively, models the people it encounters, orchestrates local and cloud models by cost and difficulty, and responds at conversational pace while knowing when to slow down and think.
 
 ## Headless core & surfaces
 
@@ -16,7 +16,7 @@ Kaizen is a single **headless core** — the reasoning engine, memory, and ident
 - **Surfaces (clients):**
   - **Discord gateway** — always-on presence via `discord.py`. Its own bot identity, separate from Vixen but sharing infra. Attaches to the daemon when one is reachable; otherwise runs the engine embedded.
   - **Terminal CLI** — a plain REPL (`python -m kaizen`). Same attach-or-embed behavior as Discord. (A richer TUI — Rich/prompt_toolkit — remains an aspiration, not something that exists.)
-  - **Web pane** — later.
+  - **Web client** — a small static page the daemon serves at `/` when it listens on loopback (`kaizen/surfaces/web.py`, plain HTML/CSS/JS, no build step). It attaches to the owner's conversation as surface `web` and has the terminal's views: proposals with approve/reject, held, traits, skills, `/where`. State-changing web requests need an `X-Kaizen: 1` header, pages answer only to loopback host names, and a strict CSP allows no inline script.
 
 Why this matters: the brain is one thing; the faces are swappable. It's what makes the next point possible.
 
@@ -124,7 +124,7 @@ kaizen/
 │   ├── skills/              # procedural skills (SKILL.md loader + registry)
 │   ├── realtime/            # interjection governor
 │   ├── persona/             # identity prior, tone, learned traits
-│   ├── surfaces/            # discord gateway + engagement policy, (web later)
+│   ├── surfaces/            # discord gateway + engagement policy, web client
 │   ├── integrations/        # external systems (e.g. Hermes trading ops) — placeholder
 │   ├── safety/              # redaction, approval gate
 │   ├── tools/               # builtin tools (time, echo, YouTube transcripts)

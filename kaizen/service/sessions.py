@@ -8,8 +8,9 @@ service shares this one store — that is the "one mind" property.
 Surfaces can open a session by id (``create``) or attach by who is talking
 (``attach``). Attaching resolves a conversation key from the owner mapping:
 
-- the owner, in a private place (the terminal, a Discord DM), always gets the
-  one ``"owner"`` conversation, so it follows them between surfaces;
+- the owner, in a private place (the terminal, the local web client, a Discord
+  DM), always gets the one ``"owner"`` conversation, so it follows them
+  between surfaces;
 - anyone else in a private place gets their own ``<surface>:user:<id>``;
 - a shared place (a Discord server channel) gets ``<surface>:channel:<id>``,
   owner included, so terminal history never shows up in a public channel.
@@ -41,7 +42,8 @@ class Owners:
         return cls(discord_ids=ids, terminal=settings.terminal_is_owner)
 
     def is_owner(self, surface: str, author_id: str | None) -> bool:
-        if surface == "cli":
+        if surface in ("cli", "web"):
+            # The web client is served to this machine only, like the terminal.
             return self.terminal
         if surface == "discord":
             return author_id is not None and author_id in self.discord_ids

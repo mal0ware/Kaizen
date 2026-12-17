@@ -1,6 +1,7 @@
 """Surfaces: thin clients of the core (ADR 0004).
 
-Planned: `discord/` (always-on gateway, own bot identity, shares Vixen infra)
-and `terminal/` (Rich + prompt_toolkit TUI). The runnable dev CLI currently
-lives in `kaizen.cli`; it will graduate into `terminal/` here. Not yet built.
+Built: ``discord_bot`` (gateway plus the engagement policy) and ``web`` (a
+static browser client the daemon serves at ``/`` on loopback). The runnable
+dev CLI lives in ``kaizen.cli``; a richer terminal UI (Rich + prompt_toolkit)
+is not built.
 """

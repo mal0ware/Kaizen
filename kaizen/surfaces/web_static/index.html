@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Kaizen</title>
+  <link rel="stylesheet" href="/web/app.css">
+  <script src="/web/app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <h1 class="brand">kaizen</h1>
+    <nav class="tabs" aria-label="Views">
+      <button type="button" class="tab" data-view="chat" aria-pressed="true">chat</button>
+      <button type="button" class="tab" data-view="proposals" aria-pressed="false">proposals <span class="count" id="pending-count"></span></button>
+      <button type="button" class="tab" data-view="held" aria-pressed="false">held</button>
+      <button type="button" class="tab" data-view="traits" aria-pressed="false">traits</button>
+      <button type="button" class="tab" data-view="skills" aria-pressed="false">skills</button>
+      <button type="button" class="tab" data-view="where" aria-pressed="false">where</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="view" id="view-chat" aria-label="Conversation">
+      <p class="note" id="where-line"></p>
+      <ol class="log" id="log" aria-live="polite"></ol>
+      <form class="composer" id="composer">
+        <label class="visually-hidden" for="input">Message</label>
+        <textarea id="input" rows="2" placeholder="Say something, or /help" autocomplete="off" required></textarea>
+        <button type="submit" id="send">send</button>
+      </form>
+    </section>
+
+    <section class="view" id="view-proposals" aria-label="Pending proposals" hidden>
+      <p class="note">Proposals take effect only when you approve them here or with /approve in the terminal.</p>
+      <ul class="cards" id="proposals"></ul>
+    </section>
+
+    <section class="view" id="view-held" aria-label="Held proposals" hidden>
+      <p class="note">Held back because a measured trial showed no gain.</p>
+      <ul class="cards" id="held"></ul>
+    </section>
+
+    <section class="view" id="view-traits" aria-label="Learned traits" hidden>
+      <ul class="plain" id="traits"></ul>
+    </section>
+
+    <section class="view" id="view-skills" aria-label="Active skills" hidden>
+      <ul class="plain" id="skills"></ul>
+    </section>
+
+    <section class="view" id="view-where" aria-label="Where this conversation has been" hidden>
+      <p id="where"></p>
+    </section>
+  </main>
+
+  <p class="status" id="status" role="status"></p>
+</body>
+</html>
