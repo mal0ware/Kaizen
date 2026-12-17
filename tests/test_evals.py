@@ -60,6 +60,10 @@ BASELINE = {
     "sessions-identity-owner-recall": "PASS",
     "web-owner-shares-terminal": "PASS",
     "web-not-for-others": "PASS",
+    "factcheck-conflict": "PASS",
+    "factcheck-cited": "PASS",
+    "factcheck-identity-scoped": "PASS",
+    "factcheck-shared-skipped": "PASS",
 }
 
 

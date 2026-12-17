@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     embed_model: str = "nomic-embed-text"  # Ollama embedding model (768-dim)
     vector_dim: int = 768
     enable_scribe: bool = True  # ambient learning: extract + store facts after each exchange
+    # Fact-verified reasoning (kaizen.core.factcheck): before a reply goes out,
+    # what it says about the speaker ("your X is Y") is checked against that
+    # speaker's stored facts and cited, corrected, or marked unconfirmed.
+    # Cheap (pattern matching plus one memory lookup per claim), so on by
+    # default; KAIZEN_FACT_CHECK=0 turns it off. fact_check_claims = "model"
+    # has the LOCAL model list the claims instead (one extra local call on
+    # replies that mention the speaker); the checking itself stays in code.
+    fact_check: bool = True
+    fact_check_claims: str = "rules"
 
     # Surfaces
     discord_token: str | None = None

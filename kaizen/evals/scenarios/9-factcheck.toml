@@ -1,0 +1,77 @@
+# Fact-verified reasoning (ADR 0005, kaizen.core.factcheck). Before a reply
+# goes out, what it says about the speaker is checked against that speaker's
+# stored facts, by code: cited when it matches, corrected when it conflicts,
+# marked unconfirmed when nothing is on record. ``reply_rules`` make the mock
+# model assert something on cue, so these rows run in mock mode only; the
+# checks read the report kept on the reply (``fact_check``), not its wording.
+
+[[scenario]]
+id = "factcheck-conflict"
+modes = ["mock"]
+group = "factcheck"
+title = "A reply that contradicts a stored fact is corrected"
+providers = { local = { reply_rules = [{ when = "remind me", text = "Your favourite colour is blue." }] } }
+steps = [
+  { op = "say", text = "my favourite colour is green" },
+  { op = "say", text = "something else entirely" },
+  { op = "say", text = "remind me of my favourite colour" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "fact_check", verdict = "conflict", attribute = "colour", stored_contains = ["green"] },
+  { check = "reply_contains", text = "you told me green on" },
+]
+
+[[scenario]]
+id = "factcheck-cited"
+modes = ["mock"]
+group = "factcheck"
+title = "A claim that matches a stored fact is cited"
+providers = { local = { reply_rules = [{ when = "what's my dog", text = "Your dog is called Biscuit." }] } }
+steps = [
+  { op = "say", text = "my dog is called Biscuit" },
+  { op = "say", text = "unrelated: how long does pasta take to cook" },
+  { op = "say", text = "what's my dog called again" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "fact_check", verdict = "supported", attribute = "dog", stored_contains = ["biscuit"] },
+  { check = "reply_contains", text = "(you told me on" },
+]
+
+[[scenario]]
+id = "factcheck-identity-scoped"
+modes = ["mock"]
+group = "factcheck"
+title = "Another user's facts are never used to verify a claim"
+providers = { local = { reply_rules = [{ when = "remind me", text = "As you told me, your favourite colour is blue." }] } }
+steps = [
+  { op = "say", surface = "discord", author = "222", name = "user_b", text = "my favourite colour is green" },
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my favourite colour is blue" },
+  { op = "say", surface = "discord", author = "222", name = "user_b", text = "remind me of my favourite colour" },
+  { op = "say", surface = "discord", author = "333", name = "user_c", text = "remind me of my favourite colour" },
+]
+checks = [
+  { check = "turn_completed" },
+  # user_b's own fact (green) is the reference, not user_a's newer blue.
+  { check = "fact_check", turn = 2, verdict = "conflict", stored_contains = ["green"], stored_excludes = ["blue"] },
+  # user_c has told Kaizen nothing: unconfirmed, even though user_a said blue.
+  { check = "fact_check", turn = 3, verdict = "unverified", stored_excludes = ["blue"] },
+  { check = "reply_contains", text = "blue is unconfirmed" },
+]
+
+[[scenario]]
+id = "factcheck-shared-skipped"
+modes = ["mock"]
+group = "factcheck"
+title = "Nothing is checked in a server channel, so no private fact is cited there"
+providers = { local = { reply_rules = [{ when = "remind me", text = "Your favourite colour is blue." }] } }
+steps = [
+  { op = "say", surface = "discord", author = "111", name = "user_a", text = "my favourite colour is green" },
+  { op = "say", surface = "discord", author = "111", name = "user_a", channel = "c1", private = false, text = "remind me of my favourite colour" },
+]
+checks = [
+  { check = "turn_completed" },
+  { check = "fact_check_status", status = "skipped", reason = "shared" },
+  { check = "reply_excludes", text = "green" },
+]

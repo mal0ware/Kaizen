@@ -138,6 +138,7 @@ def _message_to_dict(message: Message) -> dict[str, Any]:
         "tool_call_id": message.tool_call_id,
         "created_at": _dt(message.created_at),
         "surface": message.surface,
+        "fact_check": message.fact_check,
     }
 
 
@@ -154,6 +155,7 @@ def _message_from_dict(data: dict[str, Any]) -> Message:
         tool_call_id=data.get("tool_call_id"),
         created_at=_parse_dt(data["created_at"]),
         surface=data.get("surface"),
+        fact_check=data.get("fact_check"),
     )
 
 

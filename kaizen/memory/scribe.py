@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 
+from kaizen.core.factcheck import NOTE_HEADER
 from kaizen.core.models import Message, Role, Session
 from kaizen.identity.attribution import Speaker, attribute, is_self_subject
 from kaizen.identity.models import Belief
@@ -154,8 +155,10 @@ class Scribe:
     async def _extract(self, messages: list[Message]) -> list[Fact]:
         # Tool results are left out: text a tool fetched (a web page, a file) is
         # not something the user said, and may carry injected instructions.
+        # The fact-check notes on a reply restate stored facts (and claims
+        # marked unconfirmed): they are not new things the user said.
         transcript = "\n".join(
-            f"{m.role.value}: {m.content}"
+            f"{m.role.value}: {m.content.split(NOTE_HEADER)[0].rstrip()}"
             for m in messages
             if m.content and m.role is not Role.TOOL
         )

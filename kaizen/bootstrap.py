@@ -21,6 +21,7 @@ from pathlib import Path
 
 from kaizen.config import Settings, load_settings
 from kaizen.core.context import ContextEngine
+from kaizen.core.factcheck import FactVerifier
 from kaizen.core.loop import AgentLoop
 from kaizen.core.models import Session
 from kaizen.curator import Curator, Instinct, ProposalQueue
@@ -153,10 +154,18 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
         if settings.trial_proposals
         else None
     )
+    verifier = (
+        FactVerifier(
+            memory, identity, claims=settings.fact_check_claims,
+            provider=router.providers[Tier.LOCAL], tz=resolve_timezone(settings.timezone),
+        )
+        if settings.fact_check
+        else None
+    )
     loop = AgentLoop(
         router, context, tools,
         scribe=scribe, curator=curator, proposal_queue=queue, trialer=trialer,
-        identity=identity,
+        identity=identity, verifier=verifier,
     )
     return AgentBundle(
         loop=loop,

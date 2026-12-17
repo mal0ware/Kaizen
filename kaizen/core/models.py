@@ -44,6 +44,8 @@ class Message:
     # Surface that sent it ("cli", "discord", ...), when it differs from the
     # session's: a shared owner conversation takes turns from several surfaces.
     surface: str | None = None
+    # On an assistant reply: what kaizen.core.factcheck found (a plain dict).
+    fact_check: dict | None = None
 
 
 @dataclass(slots=True)

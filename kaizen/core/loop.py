@@ -15,6 +15,7 @@ import asyncio
 import logging
 
 from kaizen.core.context import ContextEngine
+from kaizen.core.factcheck import FactCheckReport, FactVerifier, annotate
 from kaizen.core.models import Message, Role, Session
 from kaizen.curator.trial import submit as submit_proposal
 from kaizen.identity.attribution import attribute
@@ -40,6 +41,7 @@ class AgentLoop:
         background_cognition: bool = True,
         trialer=None,
         identity: IdentityGraph | None = None,
+        verifier: FactVerifier | None = None,
     ):
         self.router = router
         self.context = context
@@ -51,6 +53,7 @@ class AgentLoop:
         self.background_cognition = background_cognition
         self.trialer = trialer  # optional ProposalTrialer: measure before queueing
         self.identity = identity  # who said what (ADR 0003); None = everyone is "user"
+        self.verifier = verifier  # fact-verified reasoning (kaizen.core.factcheck); None = off
 
     def _maybe_scribe(self, session: Session) -> None:
         if self.scribe is None:
@@ -140,6 +143,20 @@ class AgentLoop:
         except Exception as exc:
             return f"[tool '{name}' failed: {type(exc).__name__}: {exc}]"
 
+    async def _verify(
+        self, session: Session, user_message: Message, text: str
+    ) -> tuple[str, FactCheckReport | None]:
+        """Check the drafted reply's claims about the speaker against their
+        stored facts. A failed check leaves the reply as drafted."""
+        if self.verifier is None:
+            return text, None
+        try:
+            report = await self.verifier.check(session, user_message, text)
+        except Exception:
+            log.warning("fact check failed; reply sent unchecked", exc_info=True)
+            return text, None
+        return annotate(text, report), report
+
     async def handle(self, session: Session, user_message: Message) -> Message:
         # Redact likely credentials before the message is stored, sent to a
         # model, or seen by the scribe (kaizen.safety.redact).
@@ -186,11 +203,13 @@ class AgentLoop:
                     )
                 continue
 
+            text, checked = await self._verify(session, user_message, response.text)
             assistant = session.add(
                 Message(
                     role=Role.ASSISTANT,
-                    content=note + self._fallback_note(failed, provider) + response.text,
+                    content=note + self._fallback_note(failed, provider) + text,
                     name=provider.name,
+                    fact_check=checked.to_dict() if checked else None,
                 )
             )
             await self._after_turn(session)
