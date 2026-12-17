@@ -133,3 +133,25 @@ Two changes built on separate branches and merged, plus the fix that makes them 
 - The eval harness now sends every surface turn (`say` with `surface`) through the real daemon API. The identity rows run as DMs, where scoping is what keeps people apart in one shared memory store.
 - **Not built:** automatic resolution (writing style, explicit "this is my alt" cues) and an operator command for linking.
 - Evals: three `identity` rows, four `sessions` rows and one row across both (`sessions-identity-owner-recall`), all passing in mock mode.
+
+## 2026-12-16: Fact-verified reasoning, first cut
+
+ADR 0005 says the slow path verifies facts against memory before asserting them, and on low confidence or a conflict thinks longer, searches or asks instead of guessing. ADR 0002 says conflicting facts resolve by recency and confidence. The research notes from 2026-12-15 add the constraint that shaped this: models of 7-8B are poor at checking their own work, so the check has to be a program, not the model grading itself.
+
+- **What runs:** `kaizen/core/factcheck.py`. After the model drafts a reply and before it is stored or sent, the loop pulls out what the reply says about the speaker ("your favourite colour is blue", "you are 34 years old"), looks each claim up in that speaker's stored facts, and compares in code. Questions and hedged sentences ("maybe", "if", "might") are not claims. At most five claims per reply are checked.
+- **Lookup is identity-scoped:** the same `recall_subjects` the context engine uses, so another person's facts never verify or contradict a claim. Each result is filtered by subject a second time after the search. Anything the speaker says about themselves in the message being answered ("my colour is green now") counts as the newest fact, since the scribe has not stored it yet.
+- **Comparison:** attributes match when their words agree once qualifiers like "favourite" or "name" are dropped ("dog's name" matches "dog"; "name" does not match "dog name"). Values are compared as dates (year, month, day, ignoring a year only one side gives), then as numbers, then as normalised words, where one side containing the other counts as agreement. The newest matching fact is the reference.
+- **Verdicts:** `supported` (the reply gets a note citing the fact and the date it was told), `conflict` (a note saying what the speaker said and when, and that the reply's value is wrong) or `unverified` (nothing on record). An unverified claim is only called out when the reply presented it as a memory ("you told me ..."); otherwise "your best bet is to restart" would get a note. The notes go under a "Checked against what you've told me:" line, and the scribe ignores everything after that line so it doesn't learn facts from its own notes.
+- **Recorded in the turn:** the reply `Message` has a new `fact_check` field holding the report (status, reason, extractor, each claim with its verdict, stored value and date, counts, time taken). It is saved in session snapshots. The eval harness reads it with two new checks, `fact_check` and `fact_check_status`.
+- **Never in shared places:** in a server channel the check is skipped, since citing a private fact there would leak it. Without an identity graph it is skipped too.
+- **Config:** `KAIZEN_FACT_CHECK` (default on: pattern matching plus one memory search per claim, no model call) and `KAIZEN_FACT_CHECK_CLAIMS` (`rules`, the default, or `model`, which asks the LOCAL model to list the claims as JSON on replies that mention the speaker; the model never decides whether a claim is true). A check that throws leaves the reply as drafted.
+- **Evals:** four mock rows in `9-factcheck.toml`: a contradicting reply is corrected, a matching one is cited, another user's facts are never used (user_b's own green beats user_a's newer blue, and user_c with no facts gets "unconfirmed"), and nothing is checked in a server channel. A unit test runs all four with the feature off and expects each to fail; the scoping row also fails when the lookup is given every subject.
+
+**Not built yet**
+
+- Acting on a conflict before replying. The ADR wants Kaizen to think longer, search or ask; this cut corrects the reply with a note after the fact. Re-drafting with the conflict in the prompt (or escalating to the slow path) is the next step.
+- Checking claims that are not about the speaker (world facts, things about other people). Those need world awareness or the belief edges from ADR 0003.
+- Claim patterns beyond "your X is/are/was Y" and age. The rules miss "you live in Lisbon" or "you have two cats"; the `model` extractor covers more but has not been measured on a real local model.
+- Confidence and decay. Facts carry a confidence, but the check only uses it to break ties on equal timestamps, and nothing lowers a low-confidence fact's weight.
+- Feeding results back into learning: a conflict could become a proposal to update or retire a stale fact.
+- A live-mode measurement of how often a 7B reply trips the rules, and how often the notes are wrong.
