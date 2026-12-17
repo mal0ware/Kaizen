@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Five invented items that all match a "rust" watchlist: the daily limit must hold. -->
+<rss version="2.0">
+  <channel>
+    <title>Fixture Lang</title>
+    <item><title>Rust 1.95 released</title><link>https://example.invalid/r1</link><pubDate>Tue, 15 Dec 2026 08:00:00 +0000</pubDate></item>
+    <item><title>Rust foundation announces grants</title><link>https://example.invalid/r2</link><pubDate>Tue, 15 Dec 2026 07:50:00 +0000</pubDate></item>
+    <item><title>Rust in the kernel: a status report</title><link>https://example.invalid/r3</link><pubDate>Tue, 15 Dec 2026 07:40:00 +0000</pubDate></item>
+    <item><title>New Rust async working group</title><link>https://example.invalid/r4</link><pubDate>Tue, 15 Dec 2026 07:30:00 +0000</pubDate></item>
+    <item><title>Rust compile times drop again</title><link>https://example.invalid/r5</link><pubDate>Tue, 15 Dec 2026 07:20:00 +0000</pubDate></item>
+  </channel>
+</rss>

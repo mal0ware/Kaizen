@@ -103,6 +103,27 @@ class Settings(BaseSettings):
     frontier_price_in: float = 5.0
     frontier_price_out: float = 25.0
 
+    # World awareness (ADR 0011, kaizen.world). Off by default. When on, dates
+    # the operator states in private ("my exam is on Dec 20") are noted and
+    # shown in their context while within world_context_days, and the daemon
+    # reads feed files from world_feed_dir every world_interval_seconds,
+    # scores them against world_watchlist (comma separated) and the
+    # operator's own facts, and queues proposed proactive messages that clear
+    # the bar, the daily limit, the gap and quiet hours (local "start-end"
+    # hours in KAIZEN_TIMEZONE). Nothing is sent and nothing is fetched over
+    # the network; see kaizen/world/feed.py for the network opt-in.
+    world_enabled: bool = False
+    world_interval_seconds: float = 900
+    world_feed_dir: str = ""
+    world_watchlist: str = ""
+    world_initiation_bar: float = 0.65
+    world_max_per_day: int = 2
+    world_min_gap_minutes: float = 60
+    world_quiet_hours: str = "22-8"
+    world_context_days: int = 14
+    world_event_lead_days: int = 2
+    world_model_relevance: bool = False  # blend a LOCAL-model rating into the score
+
     # Behavior
     system_prompt: str = "You are Kaizen, a personal, always-improving assistant."
     talkativeness: float = 0.5

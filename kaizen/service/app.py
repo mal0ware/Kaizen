@@ -34,8 +34,9 @@ from kaizen.service.schemas import (
 )
 from kaizen.service.decisions import decide
 from kaizen.service.scheduler import Scheduler
-from kaizen.service.sessions import Owners, SessionStore, conversation_key
+from kaizen.service.sessions import OWNER_KEY, Owners, SessionStore, conversation_key
 from kaizen.surfaces.web import install_web_client
+from kaizen.world.watcher import recent_turns
 
 
 def _message_out(message: Message) -> MessageOut:
@@ -87,7 +88,11 @@ def create_app(
         sessions,
         scribe_interval=settings.scribe_interval_seconds,
         curator_interval=settings.curator_interval_seconds,
+        world_interval=settings.world_interval_seconds if settings.world_enabled else 0.0,
     )
+    if bundle.world is not None:
+        # "Don't interrupt" reads the owner's own conversation (ADR 0011).
+        bundle.world.watcher.recent = lambda: recent_turns(sessions.list(), OWNER_KEY)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

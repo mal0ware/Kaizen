@@ -64,6 +64,20 @@ BASELINE = {
     "factcheck-cited": "PASS",
     "factcheck-identity-scoped": "PASS",
     "factcheck-shared-skipped": "PASS",
+    "world-relevant-item-proposed": "PASS",
+    "world-irrelevant-item-ignored": "PASS",
+    "world-daily-limit": "PASS",
+    "world-quiet-hours": "PASS",
+    "world-quiet-hours-then-morning": "PASS",
+    "world-dedupe": "PASS",
+    "world-busy-operator": "PASS",
+    "world-operator-facts-only": "PASS",
+    "world-upcoming-in-window": "PASS",
+    "world-upcoming-too-far": "PASS",
+    "world-upcoming-past": "PASS",
+    "world-other-user-dates-private": "PASS",
+    "world-event-reminder": "PASS",
+    "world-off-by-default": "PASS",
 }
 
 

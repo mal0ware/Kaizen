@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented items for offline tests and evals. Not real news. -->
+<rss version="2.0">
+  <channel>
+    <title>Fixture Wire</title>
+    <link>https://example.invalid/</link>
+    <item>
+      <title>SpaceX sets IPO date</title>
+      <link>https://example.invalid/spacex-ipo</link>
+      <guid>fixture-spacex-ipo</guid>
+      <description>The listing is planned for December 20, according to the filing.</description>
+      <pubDate>Tue, 15 Dec 2026 08:00:00 +0000</pubDate>
+      <category>markets</category>
+    </item>
+    <item>
+      <title>Community garden opens new plots</title>
+      <link>https://example.invalid/garden</link>
+      <guid>fixture-garden</guid>
+      <description>Residents can sign up for raised beds from next month.</description>
+      <pubDate>Tue, 15 Dec 2026 07:30:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Neovim 0.12 released with a built-in package manager</title>
+      <link>https://example.invalid/neovim</link>
+      <guid>fixture-neovim</guid>
+      <description>The editor ships plugin management in core.</description>
+      <pubDate>Tue, 15 Dec 2026 07:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Lakers win in overtime</title>
+      <link>https://example.invalid/lakers</link>
+      <guid>fixture-lakers</guid>
+      <description>A late three sealed it.</description>
+      <pubDate>Tue, 15 Dec 2026 06:00:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

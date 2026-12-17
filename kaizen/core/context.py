@@ -15,12 +15,16 @@ the same.
 from __future__ import annotations
 
 from datetime import tzinfo
+from typing import TYPE_CHECKING
 
 from kaizen.core.models import Message, Role, Session
-from kaizen.identity.attribution import attribute, recall_subjects, speaker_block
+from kaizen.identity.attribution import attribute, is_operator, recall_subjects, speaker_block
 from kaizen.identity.store import IdentityGraph
 from kaizen.memory.base import MemoryStore
 from kaizen.persona import classify_tone, render_prior, tone_hint
+
+if TYPE_CHECKING:
+    from kaizen.world.watcher import WorldContext
 
 
 class ContextEngine:
@@ -33,9 +37,11 @@ class ContextEngine:
         max_turns: int = 20,
         tz: tzinfo | None = None,
         identity: IdentityGraph | None = None,
+        world: WorldContext | None = None,
     ):
         self.memory = memory
         self.identity = identity
+        self.world = world  # ADR 0011: the operator's upcoming dated events
         # ``system_prompt`` overrides persona when explicitly set; otherwise the
         # persona stack composes the system block. ``learned_traits`` is a
         # mutable list shared with the operator-side approval handler — when a
@@ -64,8 +70,10 @@ class ContextEngine:
         last_user = next(
             (m for m in reversed(session.messages) if m.role == Role.USER), None
         )
+        operator_private = False
         if last_user and self.identity is not None:
             speaker = attribute(self.identity, session, last_user)
+            operator_private = not session.shared and is_operator(self.identity, speaker.entity)
             messages.append(
                 Message(
                     role=Role.SYSTEM,
@@ -86,6 +94,13 @@ class ContextEngine:
         if facts:
             recalled = "; ".join(f.value for f in facts)
             messages.append(Message(role=Role.SYSTEM, content=f"Relevant memory: {recalled}"))
+        if self.world is not None and last_user is not None and operator_private:
+            # The operator, in private: note any dates they state, then list
+            # what is coming up. Re-noting on a later tool round is a no-op.
+            self.world.observe(last_user)
+            upcoming = self.world.block(last_user)
+            if upcoming:
+                messages.append(Message(role=Role.SYSTEM, content=upcoming))
 
         messages.extend(session.recent(self.max_turns))
         return messages

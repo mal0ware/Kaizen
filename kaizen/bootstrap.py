@@ -40,6 +40,7 @@ from kaizen.persona.tone import resolve_timezone
 from kaizen.state import StateStore, build_state
 from kaizen.tools.base import ToolRegistry
 from kaizen.tools.builtin import CurrentTimeTool, EchoTool
+from kaizen.world import World, build_world
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +58,7 @@ class AgentBundle:
     instincts: list[Instinct]
     state: StateStore
     identity: IdentityGraph
+    world: World | None = None  # ADR 0011; None unless KAIZEN_WORLD_ENABLED
 
 
 def load_identity(state: StateStore) -> IdentityGraph:
@@ -142,11 +144,17 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
     queue = ProposalQueue(gate=gate)
     curator = Curator()
 
+    world = (
+        build_world(settings, identity, memory, router.providers.get(Tier.LOCAL))
+        if settings.world_enabled
+        else None
+    )
     context = ContextEngine(
         memory,
         learned_traits=learned_traits,
         tz=resolve_timezone(settings.timezone),
         identity=identity,
+        world=world.context if world is not None else None,
     )
 
     trialer = (
@@ -177,4 +185,5 @@ def build_agent(settings: Settings | None = None) -> AgentBundle:
         instincts=instincts,
         state=state,
         identity=identity,
+        world=world,
     )

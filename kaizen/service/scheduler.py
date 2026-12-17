@@ -1,9 +1,12 @@
 """Background cognition — the "always learning" half of the daemon.
 
-Two cadences, both asyncio tasks owned by the service lifespan:
+Up to three cadences, all asyncio tasks owned by the service lifespan:
 
 - **scribe pass**: re-observe every live session, catching anything the
   per-turn pass missed (the scribe's watermark makes this idempotent).
+- **world pass** (ADR 0011, only when ``KAIZEN_WORLD_ENABLED``): read the
+  feed files, score them, note dates, and queue proposed proactive messages.
+  It proposes; nothing is sent.
 - **curator pass**: review every live session for new instinct proposals,
   then run ``curator.evolve`` over the *approved* (ACTIVE) instincts so
   related learnings graduate into skill proposals — the step that never ran
@@ -33,11 +36,13 @@ class Scheduler:
         scribe_interval: float = 300.0,
         curator_interval: float = 600.0,
         sleep: SleepFn = asyncio.sleep,
+        world_interval: float = 0.0,
     ) -> None:
         self.bundle = bundle
         self.sessions = sessions
         self.scribe_interval = scribe_interval
         self.curator_interval = curator_interval
+        self.world_interval = world_interval
         self._sleep = sleep
         self.tasks: list[asyncio.Task[None]] = []
 
@@ -71,6 +76,12 @@ class Scheduler:
         for proposal in curator.evolve(self.bundle.instincts):
             queue.add(proposal)
 
+    async def world_pass(self) -> None:
+        """One world-awareness pass. A no-op when world awareness is off."""
+        world = self.bundle.world
+        if world is not None:
+            await world.watcher.tick()
+
     # --- cadence ----------------------------------------------------------------
 
     async def _periodic(self, interval: float, fn: Callable[[], Awaitable[None]]) -> None:
@@ -94,6 +105,10 @@ class Scheduler:
         if self.curator_interval > 0:
             self.tasks.append(
                 asyncio.create_task(self._periodic(self.curator_interval, self.curator_pass))
+            )
+        if self.world_interval > 0 and self.bundle.world is not None:
+            self.tasks.append(
+                asyncio.create_task(self._periodic(self.world_interval, self.world_pass))
             )
 
     async def stop(self) -> None:

@@ -433,6 +433,10 @@ class Run:
                     state=self.bundle.state,
                     instincts=self.bundle.instincts,
                 )
+        elif op.startswith("world_"):  # world awareness (kaizen/evals/world.py)
+            from kaizen.evals.world import world_step
+
+            await world_step(self, step)
         else:
             raise ValueError(f"unknown step op: {op}")
 
@@ -969,3 +973,7 @@ async def run_scenario(scenario: Scenario, mode: str = "mock", live_model: str |
         result = await _run_conversation(scenario, live_model if mode == "live" else None)
     result.seconds = time.perf_counter() - started
     return result
+
+
+# The world-awareness checks register themselves on import (ADR 0011).
+from kaizen.evals import world as _world_checks  # noqa: E402,F401
