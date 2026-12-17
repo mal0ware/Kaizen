@@ -22,6 +22,8 @@ sites:
   daemon allows no cross-origin requests, so a forged form post is refused.
 - For every route (the plain API too), a state-changing request that a browser
   marks as cross-site, or that carries a non-loopback ``Origin``, is refused.
+- When the daemon listens on a loopback address, every route (reads of the
+  plain API included) answers only to a loopback ``Host``.
   Non-browser clients (the terminal, the Discord bot) send neither header.
 - Pages carry a strict Content-Security-Policy with no inline script or
   style, and the JavaScript renders every model and user string with
@@ -136,13 +138,23 @@ def _is_web_path(path: str) -> bool:
     return path in ASSETS or path.startswith("/web/")
 
 
-def refusal(scope: dict[str, Any]) -> str | None:
-    """Why a request must be refused, or ``None`` to let it through."""
+def refusal(scope: dict[str, Any], loopback_only: bool = False) -> str | None:
+    """Why a request must be refused, or ``None`` to let it through.
+
+    ``loopback_only`` (the daemon listens on a loopback address) applies the
+    loopback ``Host`` check to every route, reads included, so a page that
+    rebinds its own DNS name to 127.0.0.1 can't read proposals, traits or
+    sessions. The terminal and the Discord bot connect to 127.0.0.1, so their
+    ``Host`` passes.
+    """
     path: str = scope.get("path", "")
     method: str = scope.get("method", "GET").upper()
     headers = _headers(scope)
-    if _is_web_path(path) and not is_loopback(headers.get("host", "")):
-        return "the web client answers on 127.0.0.1 or localhost only"
+    if not is_loopback(headers.get("host", "")):
+        if _is_web_path(path):
+            return "the web client answers on 127.0.0.1 or localhost only"
+        if loopback_only:
+            return "this daemon answers on 127.0.0.1 or localhost only"
     if method in SAFE_METHODS:
         return None
     if headers.get("sec-fetch-site", "") in {"cross-site", "same-site"}:
@@ -159,14 +171,15 @@ class WebGuard:
     """ASGI middleware: the checks in :func:`refusal`, plus security headers
     on every web response."""
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, loopback_only: bool = False) -> None:
         self.app = app
+        self.loopback_only = loopback_only
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        reason = refusal(scope)
+        reason = refusal(scope, self.loopback_only)
         if reason is not None:
             from fastapi.responses import JSONResponse
 
@@ -345,7 +358,7 @@ def install_web_client(
     settings: Settings,
 ) -> None:
     """Add the guard to ``app`` and, on a loopback daemon, the web client."""
-    app.add_middleware(WebGuard)
+    app.add_middleware(WebGuard, loopback_only=is_loopback(settings.service_host))
     if not web_client_enabled(settings):
         return
 

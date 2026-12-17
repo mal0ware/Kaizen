@@ -98,9 +98,9 @@ class ContextEngine:
             # The operator, in private: note any dates they state, then list
             # what is coming up. Re-noting on a later tool round is a no-op.
             self.world.observe(last_user)
-            upcoming = self.world.block(last_user)
-            if upcoming:
-                messages.append(Message(role=Role.SYSTEM, content=upcoming))
+            for dated in (self.world.block(last_user), self.world.feed_block(last_user)):
+                if dated:
+                    messages.append(Message(role=Role.SYSTEM, content=dated))
 
         messages.extend(session.recent(self.max_turns))
         return messages

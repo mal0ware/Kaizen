@@ -90,14 +90,47 @@ def test_web_answers_only_to_loopback_host_names():
     assert local.get("/", headers={"Host": "[::1]:8420"}).status_code == 200
 
 
+def test_every_route_answers_only_to_loopback_host_names():
+    bundle, app, _ = _setup()
+    _propose(bundle)
+    session = TestClient(app, base_url=LOCAL).post(
+        "/sessions/attach", json={"surface": "cli", "author_id": "local"}).json()
+    rebound = TestClient(app, base_url="http://evil.example:8420")
+    reads = ["/health", "/proposals", "/proposals/held", "/traits", "/skills",
+             f"/sessions/{session['id']}"]
+    for path in reads:
+        resp = rebound.get(path)
+        assert resp.status_code == 403, path
+        assert "127.0.0.1" in resp.json()["detail"]
+    assert rebound.post("/sessions/attach", json={"surface": "cli"}).status_code == 403
+    # The terminal and the Discord bot connect to 127.0.0.1 or localhost.
+    for base in (LOCAL, "http://localhost:8420"):
+        local = TestClient(app, base_url=base)
+        for path in reads:
+            assert local.get(path).status_code == 200, (base, path)
+
+
+async def test_the_service_client_still_reaches_a_loopback_daemon():
+    import httpx
+
+    from kaizen.service.client import ServiceClient
+
+    _, app, _ = _setup()
+    client = ServiceClient("http://127.0.0.1:8420", transport=httpx.ASGITransport(app=app))
+    session = await client.attach(surface="cli", author_id="local")
+    reply = await client.send(session["id"], "hello", author_id="local", surface="cli")
+    assert reply["role"] == "assistant"
+
+
 def test_not_served_when_the_daemon_listens_beyond_this_machine():
     _, _, client = _setup(service_host="0.0.0.0")
     assert client.get("/").status_code == 404
     assert client.post("/web/api/attach", headers=GUARD).status_code == 404
     _, _, off = _setup(web_client=False)
     assert off.get("/").status_code == 404
-    # The plain API still works on a non-loopback daemon.
+    # The plain API still works on a non-loopback daemon, under any host name.
     assert client.get("/health").status_code == 200
+    assert client.get("/proposals", headers={"Host": "kaizen.example"}).status_code == 200
 
 
 def test_host_parsing():
@@ -158,6 +191,9 @@ def test_refusal_reasons():
     assert "x-kaizen" in refusal(scope("POST", "/web/api/attach", host="localhost"))
     # Non-browser clients of the plain API send no Origin: untouched.
     assert refusal(scope("POST", "/sessions/attach", host="kaizen.test")) is None
+    # On a loopback daemon every route needs a loopback Host, reads included.
+    assert "127.0.0.1" in refusal(scope("GET", "/traits", host="evil.example"), True)
+    assert refusal(scope("GET", "/traits", host="127.0.0.1:8420"), True) is None
 
 
 # --- the owner conversation ---------------------------------------------------------

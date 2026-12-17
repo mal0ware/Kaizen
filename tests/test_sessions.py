@@ -27,9 +27,12 @@ from kaizen.state.serde import session_from_dict, session_to_dict  # noqa: E402
 
 OWNERS = Owners(discord_ids=frozenset({"user_a"}))
 
+# The daemon listens on loopback, so it answers only to a loopback Host.
+LOCAL = "http://127.0.0.1:8420"
+
 
 def _client(app) -> ServiceClient:
-    return ServiceClient("http://kaizen.test", transport=httpx.ASGITransport(app=app))
+    return ServiceClient("http://127.0.0.1:8420", transport=httpx.ASGITransport(app=app))
 
 
 def _app(**settings) -> object:
@@ -112,7 +115,7 @@ def test_old_snapshots_without_key_still_load():
 
 
 def test_attach_endpoint_shares_the_owner_conversation():
-    client = TestClient(_app())
+    client = TestClient(_app(), base_url=LOCAL)
     cli = client.post("/sessions/attach", json={"surface": "cli", "author_id": "local"})
     assert cli.status_code == 200, cli.text
     dm = client.post("/sessions/attach", json={"surface": "discord", "author_id": "user_a"})
@@ -123,7 +126,7 @@ def test_attach_endpoint_shares_the_owner_conversation():
 
 
 def test_attach_endpoint_rejects_missing_ids():
-    client = TestClient(_app())
+    client = TestClient(_app(), base_url=LOCAL)
     resp = client.post("/sessions/attach", json={"surface": "discord"})
     assert resp.status_code == 422
     resp = client.post("/sessions/attach", json={"surface": "discord", "private": False})
@@ -167,14 +170,14 @@ async def test_where_without_a_session():
 
 
 def test_owner_conversation_survives_daemon_restart(tmp_path):
-    first = TestClient(_app(state_dir=str(tmp_path)))
+    first = TestClient(_app(state_dir=str(tmp_path)), base_url=LOCAL)
     sid = first.post("/sessions/attach", json={"surface": "cli", "author_id": "local"}).json()["id"]
     first.post(
         f"/sessions/{sid}/messages",
         json={"content": "the codeword is heron", "surface": "cli"},
     )
 
-    second = TestClient(_app(state_dir=str(tmp_path)))
+    second = TestClient(_app(state_dir=str(tmp_path)), base_url=LOCAL)
     body = second.post(
         "/sessions/attach", json={"surface": "discord", "author_id": "user_a"}
     ).json()
@@ -184,7 +187,7 @@ def test_owner_conversation_survives_daemon_restart(tmp_path):
 
 
 def test_message_without_surface_counts_the_session_surface():
-    client = TestClient(_app())
+    client = TestClient(_app(), base_url=LOCAL)
     sid = client.post("/sessions", json={"surface": "api"}).json()["id"]
     client.post(f"/sessions/{sid}/messages", json={"content": "hi"})
     assert client.get(f"/sessions/{sid}").json()["surfaces"] == ["api"]

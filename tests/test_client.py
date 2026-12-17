@@ -16,7 +16,7 @@ from kaizen.service.client import ServiceClient, connect  # noqa: E402
 
 def _client(app) -> ServiceClient:
     return ServiceClient(
-        "http://kaizen.test", transport=httpx.ASGITransport(app=app)
+        "http://127.0.0.1:8420", transport=httpx.ASGITransport(app=app)
     )
 
 

@@ -27,7 +27,9 @@ since there is then no way to tell whose facts are whose.
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import re
 import time
 from collections.abc import Sequence
@@ -40,12 +42,16 @@ from kaizen.identity.store import IdentityGraph
 from kaizen.memory.base import MemoryStore
 from kaizen.providers.base import CompletionRequest, Provider
 
+log = logging.getLogger(__name__)
+
 SUPPORTED = "supported"
 CONFLICT = "conflict"
 UNVERIFIED = "unverified"
 
 MAX_CLAIMS = 5  # a reply with more claims than this is checked on its first five
 SEARCH_K = 20
+# The model extractor must not hold up a reply: past this, the patterns decide.
+CLAIM_TIMEOUT_SECONDS = 5.0
 NOTE_HEADER = "Checked against what you've told me:"
 CURRENT_MESSAGE = "current message"
 
@@ -293,14 +299,16 @@ def render_notes(checks: Sequence[ClaimCheck]) -> str:
     lines: list[str] = []
     for c in checks:
         claimed = _display(c.claimed)
+        attribute = _one_line(c.attribute)
+        stored = _display(c.stored)
         if c.verdict == CONFLICT and c.source == CURRENT_MESSAGE:
-            lines.append(f"- {c.attribute}: you just told me {c.stored}, not {claimed}.")
+            lines.append(f"- {attribute}: you just told me {stored}, not {claimed}.")
         elif c.verdict == CONFLICT:
-            lines.append(f"- {c.attribute}: you told me {c.stored} on {c.told_on}, not {claimed}.")
+            lines.append(f"- {attribute}: you told me {stored} on {c.told_on}, not {claimed}.")
         elif c.verdict == SUPPORTED and c.source != CURRENT_MESSAGE:
-            lines.append(f"- {c.attribute}: {c.stored} (you told me on {c.told_on}).")
+            lines.append(f"- {attribute}: {stored} (you told me on {c.told_on}).")
         elif c.verdict == UNVERIFIED and c.recalled:
-            lines.append(f"- {c.attribute}: you haven't told me that, so {claimed} is unconfirmed.")
+            lines.append(f"- {attribute}: you haven't told me that, so {claimed} is unconfirmed.")
     return "\n".join([NOTE_HEADER, *lines]) if lines else ""
 
 
@@ -312,8 +320,16 @@ def annotate(reply: str, report: FactCheckReport) -> str:
 # ---------------------------------------------------------------------- verifier
 
 
+def _one_line(text: str) -> str:
+    """Collapse line breaks and runs of whitespace into single spaces, so a
+    stored value or attribute can't add lines of its own to a note."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in text).split())
+
+
 def _display(value: str) -> str:
-    """A stored value as it reads in a note: "called Biscuit" -> "Biscuit"."""
+    """A stored value as it reads in a note: "called Biscuit" -> "Biscuit",
+    always on one line."""
+    value = _one_line(value)
     previous = None
     while previous != value:
         previous = value
@@ -336,6 +352,7 @@ class FactVerifier:
         claims: str = "rules",
         provider: Provider | None = None,
         tz: tzinfo | None = None,
+        claim_timeout: float = CLAIM_TIMEOUT_SECONDS,
     ) -> None:
         if claims not in ("rules", "model"):
             raise ValueError(f"fact-check claims must be 'rules' or 'model', not {claims!r}")
@@ -345,6 +362,7 @@ class FactVerifier:
         self.identity = identity
         self.claims = claims
         self.provider = provider
+        self.claim_timeout = claim_timeout
         self.tz = tz  # dates in notes are the operator's local dates; None = this machine's
 
     def _day(self, moment: datetime) -> str:
@@ -363,7 +381,12 @@ class FactVerifier:
             ],
             max_tokens=256,
         )
-        response = await self.provider.complete(request)
+        try:
+            response = await asyncio.wait_for(self.provider.complete(request),
+                                              timeout=self.claim_timeout)
+        except Exception:  # a timeout or a failed call: the patterns still run
+            log.warning("model claim extraction failed; using the patterns", exc_info=True)
+            return extract_claims(reply)
         claims = parse_claims(response.text)
         recalled = _RECALL_RE.search(reply) is not None
         for claim in claims:

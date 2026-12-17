@@ -11,10 +11,13 @@ from kaizen.bootstrap import build_agent  # noqa: E402
 from kaizen.config import Settings  # noqa: E402
 from kaizen.service.app import create_app  # noqa: E402
 
+# The daemon listens on loopback, so it answers only to a loopback Host.
+LOCAL = "http://127.0.0.1:8420"
+
 
 @pytest.fixture()
 def client() -> TestClient:
-    return TestClient(create_app(settings=Settings()))
+    return TestClient(create_app(settings=Settings()), base_url=LOCAL)
 
 
 def _post_turn(client: TestClient, session_id: str, content: str) -> dict:
@@ -57,8 +60,8 @@ def test_message_turn_returns_agent_reply(client):
 def test_cross_surface_continuity_two_clients_one_session():
     """Session created via client A, continued via client B: same context."""
     app = create_app(settings=Settings())
-    client_a = TestClient(app)
-    client_b = TestClient(app)
+    client_a = TestClient(app, base_url=LOCAL)
+    client_b = TestClient(app, base_url=LOCAL)
 
     session_id = client_a.post("/sessions", json={"surface": "discord"}).json()["id"]
     _post_turn(client_a, session_id, "first turn from A")
@@ -76,7 +79,7 @@ def test_cross_surface_continuity_two_clients_one_session():
 def test_proposals_listed_and_approved_via_api(tmp_path):
     settings = Settings(state_dir=str(tmp_path))
     app = create_app(settings=settings)
-    client = TestClient(app)
+    client = TestClient(app, base_url=LOCAL)
 
     session_id = client.post("/sessions", json={}).json()["id"]
     for _ in range(3):
@@ -125,12 +128,12 @@ def test_unknown_proposal_404s_and_double_decide_409s(client):
 
 def test_sessions_snapshot_survives_restart(tmp_path):
     settings = Settings(state_dir=str(tmp_path))
-    client = TestClient(create_app(settings=settings))
+    client = TestClient(create_app(settings=settings), base_url=LOCAL)
     session_id = client.post("/sessions", json={}).json()["id"]
     _post_turn(client, session_id, "remember this turn")
 
     # New app over the same state dir: the session is still there.
-    client2 = TestClient(create_app(settings=Settings(state_dir=str(tmp_path))))
+    client2 = TestClient(create_app(settings=Settings(state_dir=str(tmp_path))), base_url=LOCAL)
     fetched = client2.get(f"/sessions/{session_id}")
     assert fetched.status_code == 200
     assert any("remember this turn" in m["content"] for m in fetched.json()["messages"])

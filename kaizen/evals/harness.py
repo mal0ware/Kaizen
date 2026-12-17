@@ -360,7 +360,7 @@ class Run:
             from kaizen.service.client import ServiceClient
 
             app = create_app(bundle=self.bundle, settings=self.settings)
-            client = ServiceClient("http://kaizen.eval", transport=httpx.ASGITransport(app=app))
+            client = ServiceClient("http://127.0.0.1:8420", transport=httpx.ASGITransport(app=app))
             self._service = (app, client)
         return self._service
 

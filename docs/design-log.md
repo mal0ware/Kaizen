@@ -195,4 +195,9 @@ The three branches above were built apart from the same base and merged into one
 - **A world tab in the web client:** `GET /web/api/world` lists the proactive queue, newest first, at most 50. It is read-only (no route changes the queue) and returns nothing when world awareness is off or the browser is not the owner, since the queue is built from the operator's interests. The `initiation.py` note that an operator-facing review was missing now points here; approving or dismissing an entry is still not built.
 - **Scenario files:** the three new files were all named `9-*.toml`. They are now `9-web.toml`, `10-factcheck.toml` and `11-world.toml`, and the loader sorts files by their leading number, so 10 and 11 come after 9.
 - **Docs:** the README describes the three features as built, with their flags and limits, and its "not built" line now lists only what is missing. `.env.example` lists the new settings. The internal track B build prompt was removed on the web client branch.
-- **Tests:** 420 (417 run, 3 skip). Evals in mock mode: 56 pass, 1 known gap, 2 skipped.
+- **Review fixes:**
+  - A daemon listening on loopback now checks the `Host` header on every route, reads of the plain API included, not only on the web client's paths. Before, a DNS-rebinding page could read `/proposals`, `/traits`, `/skills` and `/sessions/{id}`. The terminal and the Discord bot connect to 127.0.0.1, so they pass; tests and the eval harness now use that address too.
+  - Feed titles no longer go into the "Coming up" block. Dates from feed items go in a separate system block labelled as untrusted third-party text, each title quoted on one line and capped at 80 characters. The operator's own dates stay in "Coming up".
+  - The model claim extractor runs under a 5 second timeout and falls back to the patterns on a timeout or an error.
+  - Stored values and attributes are put on one line before they go into a fact-check note, so a stored fact can't add lines that look like more notes.
+- **Tests:** 425 (422 run, 3 skip). Evals in mock mode: 56 pass, 1 known gap, 2 skipped.
