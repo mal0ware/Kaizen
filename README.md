@@ -5,7 +5,7 @@
 
 A personal AI agent that learns your preferences and asks before it changes itself.
 
-I didn't want an agent that rewrites its own behaviour without me seeing it. When you tell Kaizen how you like things, it writes a proposal. New traits and skills apply only after you approve them. Facts about you are saved to memory as you talk.
+When you tell Kaizen how you like things, it writes a proposal. New traits and skills apply only after you approve them. Facts about you are saved to memory as you talk.
 
 You can reach it from a terminal, Discord, or a web page it serves on your machine. It runs locally today and I haven't deployed it to a server.
 
