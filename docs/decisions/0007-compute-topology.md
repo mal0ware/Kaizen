@@ -32,11 +32,11 @@ The operator's primary desktop is a capable GPU machine (RTX 3080 ~10GB, i9-1390
 
 ## Resolved details (2026-05-26)
 
-- **3080 VRAM = 10GB** (PCI device ID `DEV_2216`, RTX 3080 10GB LHR; Dell OEM `SUBSYS …1028`). Local sweet spot: **7–8B 4-bit** models with room for context; ~13B only at tight quant + short context. Ideal for Tier-0 (triage, embeddings, scribe, simple replies).
-- Host: `MAL0SS` — MSI MAG Z790 Tomahawk WiFi, i9-13900K (24c/32t), 64GB RAM, Win 11 Pro. Strong worker + plenty of headroom for core services / CPU fallback.
+- **3080 VRAM = 10GB** (RTX 3080 10GB LHR). Local sweet spot: **7–8B 4-bit** models with room for context; ~13B only at tight quant + short context. Ideal for Tier-0 (triage, embeddings, scribe, simple replies).
+- Host: i9-13900K (24c/32t), 64GB RAM, Win 11 Pro. Strong worker + plenty of headroom for core services / CPU fallback.
 - **Wake relay = Raspberry Pi** (router WoL support unconfirmed; Pi is the reliable choice). Pi sits always-on on the home LAN, runs Tailscale, and broadcasts the WoL magic packet to the desktop NIC on request. BIOS/OS prep: enable Wake-on-LAN / "Resume by PCI-E," prefer S3 sleep, disable Fast Startup interference.
 
 ## Open items
 
 - Pick the Hetzner plan at purchase time.
-- Acquire the Pi and confirm BIOS WoL settings on the Tomahawk.
+- Acquire the Pi and confirm BIOS WoL settings on the desktop.

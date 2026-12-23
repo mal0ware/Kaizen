@@ -19,7 +19,7 @@ Primary use is a Discord server that may be **years old with millions of message
 - Multi-thread topic tracking within a single fast-moving channel.
 - High-bar **interjection governor** (ADR 0005) — in a 10-person chat the bar to speak unprompted must be high, with the pre-send relevance re-check so contributions stay timely and meaningful.
 
-**Consent:** the operator asserts all Discord participants have consented → full participant modeling is permitted within the operator's servers.
+**Privacy:** each person's facts stay scoped to that person, and a server channel recalls nothing learned about anyone (see ADR 0003). A backfill of a large server would need the people in it to be told first. The operator saying so does not count as their consent.
 
 **Scale escape hatch:** a dedicated vector DB (Qdrant / Milvus) only if `pgvector` is ever outgrown — not needed at single-server scale.
 

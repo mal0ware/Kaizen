@@ -147,7 +147,7 @@ Python for orchestration; Rust/C++ for proven hot paths via bindings, batched at
 
 ## Provenance
 
-Kaizen is a **clean reimplementation** inspired by existing agent harnesses (Hermes Agent, OpenClaw studied as references — see [research/upstream-evaluation.md](research/upstream-evaluation.md)). No third-party source is copied, so no attribution is owed; Kaizen is its own project. If any third-party code is ever vendored, its license notice will be added at that point.
+Kaizen is a **clean reimplementation** inspired by existing agent harnesses (Hermes Agent, OpenClaw studied as references — see [research/upstream-evaluation.md](research/upstream-evaluation.md)). No third-party source is copied, so there is no upstream code to credit. Hermes Agent and OpenClaw are named here as design references. If any third-party code is ever vendored, its license notice will be added at that point.
 
 ## Privacy
 

@@ -26,7 +26,7 @@ A chronological record of design decisions: what was discussed, what was decided
 
 ## 2026-05-26 — From "fork" to "clean reimplementation"
 
-- Initially framed as forking Hermes Agent. Mal wanted Kaizen to be genuinely its own thing and to carry no attribution.
+- Initially framed as forking Hermes Agent. I decided to write my own implementation and use Hermes Agent as a design reference.
 - **Clarified the legal reality:** copying MIT code requires retaining the copyright notice; *reimplementing the ideas* in fresh code owes nothing (architecture/concepts aren't copyrightable).
 - **Decision:** Kaizen is a **clean reimplementation** — study the upstreams as reference, write our own code, copy no source. `NOTICE.md` retired accordingly. (If any third-party code is ever vendored, add its notice at that time.)
 
@@ -70,7 +70,7 @@ A chronological record of design decisions: what was discussed, what was decided
 
 ## 2026-05-26 — Worker hardware & relay confirmed
 
-- Home worker confirmed: `MAL0SS` — RTX 3080 **10GB** (device ID `DEV_2216`), i9-13900K, 64GB, Win 11 Pro / MSI Z790 Tomahawk. Local sweet spot = 7–8B 4-bit for Tier-0.
+- Home worker confirmed: RTX 3080 **10GB**, i9-13900K, 64GB, Win 11 Pro. Local sweet spot = 7–8B 4-bit for Tier-0.
 - Wake relay decided: **Raspberry Pi** (router WoL unconfirmed). Flipper Zero considered and rejected — it's an RF/NFC multitool, not an always-on networked relay.
 
 ## 2026-05-26 — Viability, tooling, integration & scale (ADRs 0008–0013)
@@ -79,7 +79,7 @@ A chronological record of design decisions: what was discussed, what was decided
 - **Tools (ADR 0009):** web search, YouTube transcripts, financial (OpenBB), doc RAG — all **Python** (I/O-bound; C++ buys nothing and OpenBB is Python). Clean-reimpl from upstream patterns, built against a core tool interface *after* the skeleton — not standalone now. Pushed back on writing tools in C++ now as premature + misapplied.
 - **Hermes integration (ADR 0010):** observability + journaling + RiskAdvisory voice + **adversarial analyst** (challenge theses, surface blind spots) + alerting. HARD WALL: never executes, moves money, or touches the validation gate. Advisor, not oracle.
 - **World-awareness (ADR 0011):** world feed + relevance model + temporal model + high-bar proactive initiation (can break silence on important events).
-- **Scale (ADR 0012):** millions of messages = one-time local backfill → pgvector RAG + tiered summaries (an indexing problem, not a context problem). Multi-party (~10 talkers) is the hard ML/UX part. **Consent:** operator asserts all participants consented → full participant modeling permitted.
+- **Scale (ADR 0012):** millions of messages = one-time local backfill → pgvector RAG + tiered summaries (an indexing problem, not a context problem). Multi-party (~10 talkers) is the hard ML/UX part. **Privacy:** facts are scoped per person and a server channel recalls nothing learned about anyone (ADR 0003); a backfill needs the people in the server to be told first.
 - **Hardware (ADR 0013):** Hetzner CPX41 (16GB, Ashburn) core; Pi 5 wake relay. Pis are non-modular SoCs; a growable home node would be a mini-PC/SFF build, not a Pi.
 - **Interjection governor (ADR 0005 update):** draft → re-check relevance against the latest messages right before sending → send only if it still meaningfully contributes.
 

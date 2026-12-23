@@ -3,21 +3,16 @@
 [![CI](https://github.com/mal0ware/Kaizen/actions/workflows/ci.yml/badge.svg)](https://github.com/mal0ware/Kaizen/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A personal AI agent that learns your preferences from conversation and asks before it changes itself.
+A personal AI agent that learns your preferences and asks before it changes itself.
 
-Kaizen (改善, "continuous improvement") is one long-running core that you talk to from a terminal, Discord, or a web page it serves on your own machine. When you state a preference, it proposes a change to its own behaviour, and nothing changes until you approve it. It runs today on your own machine and has not been deployed to a server.
+I didn't want an agent that rewrites its own behaviour without me seeing it. When you tell Kaizen how you like things, it writes a proposal. New traits and skills apply only after you approve them. Facts about you are saved to memory as you talk.
 
-## A session
+You can reach it from a terminal, Discord, or a web page it serves on your machine. It runs locally today and I haven't deployed it to a server.
 
-Real output from `python -m kaizen` on Windows in mock mode (no model, no keys), captured through a pseudo-console on 2026-12-16. The mock model echoes what you type. The proposal, the approval and the trait surviving a restart are the real code paths. The daemon address was pointed at an unused port so the run stayed self-contained.
+This is real output from mock mode, where the model just echoes you. The proposal and the approval are the real code.
 
 ```text
-$ python -m kaizen
-(no daemon at http://127.0.0.1:8499 — running embedded; start one with `python -m kaizen serve`)
-Kaizen dev CLI — brains: local=mock, memory: sqlite, learning: on, skills: 2. Type /help for commands, 'exit' to quit.
-
 you> I prefer short answers, no preamble
-kaizen> (mock) You said: I prefer short answers, no preamble
 
 you> /proposals
   [b348c2e1] instinct conf=0.40  short answers, no preamble
@@ -25,18 +20,29 @@ you> /proposals
 
 you> /approve b348c2e1
 learned trait added: When relevant (answers preamble short): short answers, no preamble.
-
-you> exit
-
-$ python -m kaizen
-(no daemon at http://127.0.0.1:8499 — running embedded; start one with `python -m kaizen serve`)
-Kaizen dev CLI — brains: local=mock, memory: sqlite, learning: on, skills: 2. Type /help for commands, 'exit' to quit.
-
-you> /traits
-  - When relevant (answers preamble short): short answers, no preamble.
-
-you> exit
 ```
+
+## Try it
+
+You need Python 3.12 or newer. No API key and no GPU: it starts on a mock model that echoes you, and the approval flow is real.
+
+```bash
+git clone https://github.com/mal0ware/Kaizen.git
+cd Kaizen
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[service]"
+python -m kaizen
+```
+
+For real replies, point it at [Ollama](https://ollama.com) or the Anthropic API. See [Configure](#configure).
+
+## How I check it
+
+- 425 tests. 422 need no infrastructure and run in CI.
+- Scenario evals play short conversations and read the agent's state afterwards. CI passes 55, with 1 known gap listed.
+- Message routing uses a small CPU classifier. It got 45 of 49 held-out messages right, against 31 for keyword rules.
+- Known weak spot: on qwen2.5:7b-instruct, the current extraction prompt misses most plain facts. [Numbers below](#fact-extraction).
 
 ## What it does
 
@@ -55,17 +61,9 @@ you> exit
 - `discord.py`, a plain terminal REPL, a FastAPI service with `httpx` clients, and a web page in plain HTML, CSS and JavaScript with no build step.
 - A [deploy kit](deploy/) and [runbook](deploy/runbook.md) for a DigitalOcean Droplet, not yet run on a real server.
 
-## Install
+## Extras
 
-```bash
-git clone https://github.com/mal0ware/Kaizen.git
-cd Kaizen
-python -m venv .venv
-source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[service]"        # FastAPI, uvicorn, httpx
-```
-
-Add extras for what you want to use, for example `pip install -e ".[service,discord,anthropic]"`:
+The quick start installs the `service` extra. Add others for what you want to use, for example `pip install -e ".[service,discord,anthropic]"`:
 
 | Extra | For |
 |---|---|
@@ -151,7 +149,7 @@ python -m kaizen.evals --live qwen2.5:7b-instruct --runs 3   # local tier on Oll
 
 Mock mode runs in CI as its own job. A scenario that documents a known gap prints `GAP` and doesn't fail the run, so the table stays honest without turning CI red. Dated results are in [`evals/results/`](evals/results/).
 
-Mock mode, 2026-12-16, with the `router` extra and its model: 56 pass, 1 known gap, 2 live-only rows skipped. Without them (as in CI) the classifier row is skipped too, giving 55 pass, 1 known gap, 3 skipped.
+Mock mode without the `router` extra, as in CI, 2026-12-23: 55 pass, 1 known gap, 3 skipped ([result](evals/results/2026-12-23-mock.md)). With the `router` extra and its model the classifier row runs too: 56 pass, 1 known gap, 2 live-only rows skipped (as of 2026-12-16).
 
 | Group | Pass | Known gap |
 |---|---|---|

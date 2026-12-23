@@ -74,7 +74,7 @@ A detailed, component-by-component plan: what each piece is, the method behind i
 
 **Connects to.** Memory (shared store), surfaces (speaker attribution via platform IDs), real-time (knows who's talking).
 
-**Expected.** A web that handles multiple accounts per person, two people one name, and discussed-but-absent characters — reputation as aggregate belief, never contaminating ground truth. (Operator asserts participant consent — full modeling permitted.)
+**Expected.** A web that handles multiple accounts per person, two people one name, and discussed-but-absent characters — reputation as aggregate belief, never contaminating ground truth. (Facts are scoped per person, and a server channel recalls nothing learned about anyone. See ADR 0003.)
 
 ## Curator (gated self-improvement)
 
