@@ -1,0 +1,48 @@
+name: health
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays
+  workflow_dispatch:
+  pull_request:
+    paths: ["README.md", ".github/check_links.py", ".github/workflows/health.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python .github/check_links.py
+
+  quickstart:
+    # Runs the commands under "## Try it" in README.md exactly as written. The
+    # clone in them fetches the default branch, which is what a new reader gets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Take the commands from the README
+        run: |
+          awk '/^## Try it$/ { s = 1; next } s && /^```/ { if (f) exit; f = 1; next } f' \
+            README.md > "$RUNNER_TEMP/quickstart.sh"
+          test -s "$RUNNER_TEMP/quickstart.sh"
+          cat "$RUNNER_TEMP/quickstart.sh"
+      - name: Run them in an empty folder
+        run: |
+          mkdir "$RUNNER_TEMP/fresh"
+          cd "$RUNNER_TEMP/fresh"
+          bash -euxo pipefail "$RUNNER_TEMP/quickstart.sh" < /dev/null
