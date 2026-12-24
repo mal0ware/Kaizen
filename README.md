@@ -53,6 +53,12 @@ python -m kaizen
 
 For real replies, point it at [Ollama](https://ollama.com) or the Anthropic API. The table under [Configure](#configure) shows which settings do that. To keep one memory across the terminal, Discord and the browser, run `python -m kaizen serve` and attach to it. [Using Kaizen](docs/usage.md) has the commands.
 
+The web client, running on the mock model, after one stated preference. The proposal waits for approve or reject:
+
+<p align="center">
+  <img src="assets/web-client.png" width="760" alt="Kaizen's web client in a browser. The chat shows two messages and the mock model echoing them. Under the composer, a pending proposal reads: instinct, confidence 0.40, short answers, no preamble, why: observed 1 time in this session as a stated preference, with approve and reject buttons." />
+</p>
+
 ## How it works
 
 <picture>
@@ -91,7 +97,7 @@ Known weak spot: on qwen2.5:7b-instruct, the current extraction prompt misses mo
 ## What it can't do yet
 
 - It is not deployed. The [deploy kit](deploy/) and [runbook](deploy/runbook.md) for a DigitalOcean Droplet have not been run on a real server.
-- Parts have not run against the real thing: the Anthropic API provider, the Ollama embedder, the Discord bot, and the web client in a real browser. Its tests drive the routes and read the page and script as text.
+- Parts have not run against the real thing: the Anthropic API provider, the Ollama embedder, the Discord bot, and the web client on a real model. The screenshot above is the page in a headless browser on the mock model, and its tests drive the routes and read the page and script as text.
 - The fact check and world awareness have not been tried on a real local model.
 - Memory recall on qwen2.5:7b-instruct failed 0 of 3 runs on 2026-12-15, because of the extraction prompt above.
 - World awareness works offline. Feeds come from files you put there, nothing fetches news over the network, and proposed messages are never delivered.
