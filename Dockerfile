@@ -13,7 +13,7 @@
 # Normal production path uses deploy/docker-compose.box-a.yml — this
 # Dockerfile is referenced by that compose file's `build:` directive.
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
